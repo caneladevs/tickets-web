@@ -1,0 +1,28 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Angular y PrimeNG quedan fijos en 21: PrimeNG 22 pasa a licencia comercial y pide Angular 22.
+    # @primeuix/themes 3 es el de PrimeNG 22.
+    ignore:
+      - dependency-name: '@angular/*'
+        update-types: [version-update:semver-major]
+      - dependency-name: primeng
+        update-types: [version-update:semver-major]
+      - dependency-name: '@primeuix/*'
+        update-types: [version-update:semver-major]
+    groups:
+      angular:
+        patterns: ['@angular/*']
+      minor-and-patch:
+        update-types: [minor, patch]

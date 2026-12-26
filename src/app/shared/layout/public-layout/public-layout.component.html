@@ -1,0 +1,57 @@
+<div class="layout">
+  <header class="navbar">
+    <div class="contenido navbar__fila">
+      <a routerLink="/home" class="navbar__marca">
+        @if (brand.logo(); as logo) {
+          <img [src]="logo" [alt]="brand.nombre()" class="navbar__logo" />
+        } @else {
+          <span class="navbar__nombre">{{ brand.nombre() }}</span>
+        }
+      </a>
+      <nav class="navbar__enlaces" aria-label="Principal">
+        @for (enlace of enlaces; track enlace.ruta) {
+          <a
+            [routerLink]="enlace.ruta"
+            routerLinkActive="activo"
+            class="navbar__enlace hidden md:inline-flex"
+          >
+            {{ enlace.label }}
+          </a>
+        }
+        <p-button label="Ingresar" [outlined]="true" [rounded]="true" routerLink="/sesion/login" />
+      </nav>
+    </div>
+  </header>
+
+  <main class="layout__main">
+    <router-outlet />
+  </main>
+
+  <footer class="footer">
+    <div class="contenido footer__grid">
+      <div>
+        <strong>{{ brand.nombre() }}</strong>
+        <p class="footer__texto">
+          Publicá tu evento, vendé entradas online y controlá la puerta, todo en un solo lugar.
+        </p>
+      </div>
+      <nav class="footer__col" aria-label="Pie">
+        <span class="footer__titulo">Navegación</span>
+        @for (enlace of enlaces; track enlace.ruta) {
+          <a [routerLink]="enlace.ruta" class="footer__enlace">{{ enlace.label }}</a>
+        }
+        <a routerLink="/sesion/registro" class="footer__enlace">Registrate</a>
+      </nav>
+      <div class="footer__col">
+        <span class="footer__titulo">Contacto</span>
+        <a [href]="'mailto:' + brand.emailContacto()" class="footer__enlace">
+          {{ brand.emailContacto() }}
+        </a>
+      </div>
+    </div>
+    <div class="contenido footer__bottom">
+      <a href="https://caneladev.com.ar" target="_blank" rel="noopener noreferrer">Canela DEV</a>.
+      {{ anio }} - Todos los derechos reservados.
+    </div>
+  </footer>
+</div>

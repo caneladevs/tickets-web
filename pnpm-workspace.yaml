@@ -1,0 +1,8 @@
+# Dependencias con scripts de instalación. pnpm 12 los bloquea salvo aprobación explícita y en modo
+# CI una entrada sin true/false es un error. Ninguna hace falta: los binarios llegan precompilados.
+allowBuilds:
+  '@parcel/watcher': false
+  core-js: false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false

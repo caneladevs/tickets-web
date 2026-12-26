@@ -1,0 +1,30 @@
+# Sirve el build de Angular dentro del contenedor (HTTP plano en :8080).
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+
+	header {
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Angular emite nombres con hash (main-ABCD1234.js): cache para siempre.
+	# El resto (index.html, favicon...) se revalida siempre.
+	@hashed path_regexp -[A-Z0-9]{8}\.(js|css|woff2?|ttf|svg|png|jpe?g|gif|webp|avif)$
+	@unhashed not path_regexp -[A-Z0-9]{8}\.(js|css|woff2?|ttf|svg|png|jpe?g|gif|webp|avif)$
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	header @unhashed Cache-Control "no-cache"
+
+	# Fallback SPA para las rutas del cliente
+	try_files {path} /index.html
+	file_server
+}

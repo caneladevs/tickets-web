@@ -1,0 +1,59 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './shared/guard/auth.guard';
+
+/**
+ * Misma estructura que la web vieja (ticketera-web/src/app/app.routes.ts) con componentes
+ * placeholder. Todo cuelga de `PublicLayoutComponent` (navbar y footer). Identificadores en
+ * URLs: `enlace` del evento o `uuid`, nunca `id`.
+ */
+export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./shared/layout/public-layout/public-layout.component').then(
+        (m) => m.PublicLayoutComponent,
+      ),
+    children: [
+      { path: '', redirectTo: 'home', pathMatch: 'full' },
+      {
+        path: 'home',
+        title: 'Inicio',
+        loadComponent: () => import('./views/home/home.component').then((m) => m.HomeComponent),
+      },
+      {
+        path: 'evento/:enlace',
+        title: 'Evento',
+        loadComponent: () =>
+          import('./views/evento/evento.component').then((m) => m.EventoComponent),
+      },
+      {
+        path: 'contacto',
+        title: 'Contacto',
+        loadComponent: () =>
+          import('./views/contacto/contacto.component').then((m) => m.ContactoComponent),
+      },
+      {
+        path: 'sesion',
+        loadChildren: () => import('./views/sesion/sesion.routes').then((m) => m.SESION_ROUTES),
+      },
+      {
+        path: 'mi-perfil',
+        title: 'Mi perfil',
+        canMatch: [authGuard],
+        loadComponent: () =>
+          import('./views/perfil/perfil.component').then((m) => m.PerfilComponent),
+      },
+      {
+        path: 'compra',
+        canMatch: [authGuard],
+        loadChildren: () => import('./views/compra/compra.routes').then((m) => m.COMPRA_ROUTES),
+      },
+      {
+        path: 'error',
+        title: 'Error',
+        loadComponent: () => import('./views/error/error.component').then((m) => m.ErrorComponent),
+      },
+      { path: '**', redirectTo: 'error' },
+    ],
+  },
+];
