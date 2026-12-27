@@ -1,0 +1,147 @@
+<section class="contenido detalle">
+  <a routerLink="/mi-perfil/compras" class="detalle__volver">
+    <i class="pi pi-arrow-left" aria-hidden="true"></i> Mis compras
+  </a>
+
+  @if (cargando()) {
+    <div aria-busy="true" aria-label="Cargando la compra" class="detalle__skeleton">
+      <p-skeleton height="2rem" width="70%" />
+      <p-skeleton height="1rem" width="50%" />
+      <p-skeleton height="8rem" />
+    </div>
+  } @else if (compra(); as c) {
+    <header class="detalle__cabecera">
+      <div>
+        <h1>{{ c.eventoString }}</h1>
+        <p>
+          {{ c.funcionString }}
+          @if (c.lugarString) {
+            · {{ c.lugarString }}
+          }
+        </p>
+        <p class="detalle__muted">Compra del {{ c.createdAtString }}</p>
+      </div>
+      <p-tag [value]="c.estadoString" [severity]="severidad(c.id_estado)" />
+    </header>
+
+    @if (!finalizada()) {
+      <p-message severity="info" icon="pi pi-info-circle" role="status">
+        @if (c.fechaVencimientoString) {
+          Esta compra todavía no está confirmada. Tenés tiempo hasta el
+          {{ c.fechaVencimientoString }}.
+        } @else {
+          Esta compra todavía no está confirmada. Las entradas se habilitan cuando se acredite el
+          pago.
+        }
+      </p-message>
+    }
+
+    <div class="detalle__acciones">
+      @if (finalizada()) {
+        <p-button label="Descargar entradas" icon="pi pi-download" (onClick)="descargar()" />
+      }
+      <p-button
+        label="Reenviar por mail"
+        icon="pi pi-envelope"
+        [outlined]="true"
+        [loading]="reenviando()"
+        (onClick)="reenviar()"
+      />
+      @if (c.evento?.enlace) {
+        <a [routerLink]="['/evento', c.evento!.enlace]" class="detalle__link">Ver el evento</a>
+      }
+    </div>
+
+    <section class="detalle__bloque">
+      <h2>Entradas ({{ c.cantidad_entradas }})</h2>
+      <ul class="entradas">
+        @for (e of c.ubicaciones; track e.uuid) {
+          <li class="entrada">
+            <span class="entrada__texto">
+              <strong>{{ etiquetaEntrada(e) }}</strong>
+              @if (e.nro_entrada) {
+                <span class="detalle__muted">Entrada N° {{ e.nro_entrada }}</span>
+              }
+            </span>
+            <span class="entrada__lado">
+              <span>{{ e.monto_total | currency: 'ARS' : 'symbol-narrow' : '1.2-2' }}</span>
+              @if (e.acreditada) {
+                <p-tag value="Acreditada" severity="success" />
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="detalle__bloque">
+      <h2>Resumen</h2>
+      <dl class="resumen">
+        <dt>Subtotal</dt>
+        <dd>{{ c.monto_subtotal | currency: 'ARS' : 'symbol-narrow' : '1.2-2' }}</dd>
+        @if (+c.monto_promocion) {
+          <dt>Promoción{{ c.promocion?.nombre ? ' · ' + c.promocion!.nombre : '' }}</dt>
+          <dd>{{ c.monto_promocion | currency: 'ARS' : 'symbol-narrow' : '1.2-2' }}</dd>
+        }
+        @if (c.cupon?.codigo) {
+          <dt>Cupón</dt>
+          <dd>{{ c.cupon!.codigo }}</dd>
+        }
+        @if (+c.monto_envio) {
+          <dt>Envío{{ c.forma_envio?.nombre ? ' · ' + c.forma_envio!.nombre : '' }}</dt>
+          <dd>{{ c.monto_envio | currency: 'ARS' : 'symbol-narrow' : '1.2-2' }}</dd>
+        }
+        @if (+c.monto_forma_pago) {
+          <dt>
+            Forma de pago{{
+              c.cuota?.forma_pago?.nombre ? ' · ' + c.cuota!.forma_pago!.nombre : ''
+            }}
+          </dt>
+          <dd>{{ c.monto_forma_pago | currency: 'ARS' : 'symbol-narrow' : '1.2-2' }}</dd>
+        }
+        @if (c.cuota && c.cuota.cantidad > 1) {
+          <dt>Cuotas</dt>
+          <dd>{{ c.cuota.cantidad }}</dd>
+        }
+        <dt class="resumen__total">Total</dt>
+        <dd class="resumen__total">
+          {{ c.monto_final | currency: 'ARS' : 'symbol-narrow' : '1.2-2' }}
+        </dd>
+        @if (c.codigo_retiro) {
+          <dt>Código de retiro</dt>
+          <dd>
+            <code>{{ c.codigo_retiro }}</code>
+          </dd>
+        }
+      </dl>
+    </section>
+
+    @if (c.pagos.length) {
+      <section class="detalle__bloque">
+        <h2>Pagos</h2>
+        <ul class="entradas">
+          @for (p of c.pagos; track p.uuid) {
+            <li class="entrada">
+              <span class="entrada__texto">
+                <strong>{{ p.pasarela?.descripcion ?? 'Pago' }}</strong>
+                <span class="detalle__muted">
+                  {{ p.created_at | date: 'dd/MM/yyyy HH:mm' : '-0300' }}
+                  @if (p.cuotas && p.cuotas > 1) {
+                    · {{ p.cuotas }} cuotas
+                  }
+                  @if (p.ultimos_digitos) {
+                    · terminada en {{ p.ultimos_digitos }}
+                  }
+                </span>
+              </span>
+              <span class="entrada__lado">
+                <span>{{ p.monto | currency: 'ARS' : 'symbol-narrow' : '1.2-2' }}</span>
+                <p-tag [value]="p.estado?.descripcion ?? ''" severity="secondary" />
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</section>

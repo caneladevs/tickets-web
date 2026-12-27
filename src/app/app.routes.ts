@@ -38,10 +38,8 @@ export const routes: Routes = [
       },
       {
         path: 'mi-perfil',
-        title: 'Mi perfil',
         canMatch: [authGuard],
-        loadComponent: () =>
-          import('./views/perfil/perfil.component').then((m) => m.PerfilComponent),
+        loadChildren: () => import('./views/perfil/perfil.routes').then((m) => m.PERFIL_ROUTES),
       },
       {
         path: 'compra',

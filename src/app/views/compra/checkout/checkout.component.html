@@ -1,0 +1,591 @@
+<section class="contenido checkout">
+  @if (cargando()) {
+    <div class="checkout__cargando" aria-busy="true">
+      <p-skeleton height="2rem" width="60%" />
+      <p-skeleton height="8rem" />
+      <p-skeleton height="12rem" />
+    </div>
+  } @else if (error()) {
+    <p-message severity="error" [text]="error()!" />
+    <a class="checkout__volver" href="/">Volver al inicio</a>
+  } @else if (venta() && opciones()) {
+    @let v = venta()!;
+    @let o = opciones()!;
+
+    <header class="checkout__cabecera">
+      <div>
+        <h1>Completá tu compra</h1>
+        <p>
+          <strong>{{ o.evento.nombre }}</strong>
+          · {{ o.funcion.fecha_desde | date: "EEEE d 'de' MMMM, HH:mm" : '-0300' }} hs
+          @if (v.funcion?.lugar?.nombre) {
+            · {{ v.funcion!.lugar!.nombre }}
+          }
+        </p>
+      </div>
+      <app-cuenta-regresiva
+        [vencimiento]="v.fecha_vencimiento"
+        etiqueta="Tenés"
+        (vencida)="vencida()"
+      />
+    </header>
+
+    <form class="checkout__cuerpo" [formGroup]="form" (ngSubmit)="pagar()" novalidate>
+      <div class="checkout__pasos">
+        <!-- 1. entradas -->
+        <article class="paso" data-test="entradas">
+          <h2><span class="paso__numero">1</span> Tus entradas</h2>
+          <ul class="entradas">
+            @for (u of v.ubicaciones; track u.uuid) {
+              @if (!u.descartada) {
+                <li class="entrada">
+                  <div class="entrada__detalle">
+                    <strong>{{ u.seccionString }}</strong>
+                    @if (u.ubicacionString) {
+                      <span>{{ u.ubicacionString }}</span>
+                    }
+                  </div>
+                  <div class="entrada__monto">
+                    <strong>{{
+                      u.monto_total | currency: 'ARS' : 'symbol-narrow' : '1.0-0'
+                    }}</strong>
+                    @if (u.monto_servicio > 0) {
+                      <small>
+                        incluye
+                        {{
+                          u.monto_servicio + u.monto_servicio_variacion
+                            | currency: 'ARS' : 'symbol-narrow' : '1.0-0'
+                        }}
+                        de servicio
+                      </small>
+                    }
+                  </div>
+                </li>
+              }
+            }
+          </ul>
+        </article>
+
+        <!-- 2. comprador -->
+        <article class="paso" formGroupName="comprador" data-test="comprador">
+          <h2><span class="paso__numero">2</span> Tus datos</h2>
+          <p class="paso__ayuda">Las entradas se emiten a nombre del comprador.</p>
+          <div class="grilla">
+            <div class="field required">
+              <label for="c-nombre">Nombre</label>
+              <input id="c-nombre" pInputText formControlName="nombre" autocomplete="given-name" />
+              @if (invalido(form.controls.comprador.controls.nombre)) {
+                <small class="p-error">Ingresá tu nombre.</small>
+              }
+            </div>
+            <div class="field required">
+              <label for="c-apellido">Apellido</label>
+              <input
+                id="c-apellido"
+                pInputText
+                formControlName="apellido"
+                autocomplete="family-name"
+              />
+              @if (invalido(form.controls.comprador.controls.apellido)) {
+                <small class="p-error">Ingresá tu apellido.</small>
+              }
+            </div>
+            <div class="field required">
+              <label for="c-documento">Documento</label>
+              <input id="c-documento" pInputText formControlName="documento" inputmode="numeric" />
+              @if (invalido(form.controls.comprador.controls.documento)) {
+                <small class="p-error">Ingresá tu documento.</small>
+              }
+            </div>
+            <div class="field required">
+              <label for="c-email">Email</label>
+              <input
+                id="c-email"
+                pInputText
+                formControlName="email"
+                type="email"
+                autocomplete="email"
+              />
+              @if (invalido(form.controls.comprador.controls.email)) {
+                <small class="p-error">Ingresá un email válido.</small>
+              }
+            </div>
+            <div class="field">
+              <label for="c-telefono">Teléfono</label>
+              <input
+                id="c-telefono"
+                pInputText
+                formControlName="telefono"
+                type="tel"
+                autocomplete="tel"
+              />
+            </div>
+            <div class="field">
+              <label for="c-localidad">Localidad</label>
+              <input id="c-localidad" pInputText formControlName="localidad" />
+            </div>
+          </div>
+        </article>
+
+        <!-- 3. datos por entrada -->
+        @if (o.funcion.carga_datos && form.controls.entradas.length > 0) {
+          <article class="paso" data-test="datos-entradas">
+            <h2>
+              <span class="paso__numero">{{ numeros().datos }}</span> Quién usa cada entrada
+            </h2>
+            <p class="paso__ayuda">La función pide los datos de cada asistente.</p>
+            <div formArrayName="entradas" class="asistentes">
+              @for (u of v.ubicaciones; track u.uuid; let i = $index) {
+                @if (!u.descartada) {
+                  <fieldset class="asistente" [formGroupName]="i">
+                    <legend>
+                      Entrada {{ i + 1 }} · {{ u.seccionString }}
+                      @if (u.ubicacionString) {
+                        ({{ u.ubicacionString }})
+                      }
+                    </legend>
+                    <div class="grilla">
+                      @for (campo of o.campos_entrada; track campo) {
+                        <div class="field required">
+                          <label [for]="'e-' + i + '-' + campo">{{ etiquetas[campo] }}</label>
+                          <input
+                            [id]="'e-' + i + '-' + campo"
+                            pInputText
+                            [formControlName]="campo"
+                            [type]="campo === 'email' ? 'email' : 'text'"
+                          />
+                          @if (invalido(campoEntrada(i, campo))) {
+                            <small class="p-error">Completá este dato.</small>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </fieldset>
+                }
+              }
+            </div>
+          </article>
+        }
+
+        <!-- 4. envío -->
+        @if (o.formas_envio.length > 0) {
+          <article class="paso" data-test="envio">
+            <h2>
+              <span class="paso__numero">{{ numeros().envio }}</span> Cómo recibís las entradas
+            </h2>
+            <ul class="opciones" role="radiogroup" aria-label="Forma de envío">
+              @for (e of o.formas_envio; track e.id) {
+                <li>
+                  <label class="opcion" [class.opcion--activa]="idFormaEnvio() === e.id">
+                    <input
+                      type="radio"
+                      name="envio"
+                      [value]="e.id"
+                      [checked]="idFormaEnvio() === e.id"
+                      [disabled]="ocupado()"
+                      (change)="elegirEnvio(e.id)"
+                    />
+                    <span class="opcion__texto">
+                      <strong>{{ e.nombre }}</strong>
+                      @if (e.detalle) {
+                        <small>{{ e.detalle }}</small>
+                      }
+                    </span>
+                    <span class="opcion__monto">
+                      @if (e.monto > 0) {
+                        {{ e.monto | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}
+                      } @else {
+                        Sin cargo
+                      }
+                    </span>
+                  </label>
+                </li>
+              }
+            </ul>
+            @if (pideDatosEnvio()) {
+              <div class="subpaso" formGroupName="datos_envio" data-test="datos-envio">
+                <h3>Datos de entrega</h3>
+                <div class="grilla">
+                  <div class="field required">
+                    <label for="d-nombre">Nombre</label>
+                    <input id="d-nombre" pInputText formControlName="nombre" />
+                    @if (invalido(form.controls.datos_envio.controls.nombre)) {
+                      <small class="p-error">Ingresá el nombre.</small>
+                    }
+                  </div>
+                  <div class="field required">
+                    <label for="d-apellido">Apellido</label>
+                    <input id="d-apellido" pInputText formControlName="apellido" />
+                    @if (invalido(form.controls.datos_envio.controls.apellido)) {
+                      <small class="p-error">Ingresá el apellido.</small>
+                    }
+                  </div>
+                  <div class="field required grilla__ancho">
+                    <label for="d-direccion">Dirección</label>
+                    <input
+                      id="d-direccion"
+                      pInputText
+                      formControlName="direccion"
+                      autocomplete="street-address"
+                    />
+                    @if (invalido(form.controls.datos_envio.controls.direccion)) {
+                      <small class="p-error">Ingresá la dirección.</small>
+                    }
+                  </div>
+                  <div class="field">
+                    <label for="d-cp">Código postal</label>
+                    <input
+                      id="d-cp"
+                      pInputText
+                      formControlName="codigo_postal"
+                      autocomplete="postal-code"
+                    />
+                  </div>
+                  <div class="field required">
+                    <label for="d-localidad">Localidad</label>
+                    <input id="d-localidad" pInputText formControlName="localidad" />
+                    @if (invalido(form.controls.datos_envio.controls.localidad)) {
+                      <small class="p-error">Ingresá la localidad.</small>
+                    }
+                  </div>
+                  <div class="field required">
+                    <label for="d-provincia">Provincia</label>
+                    <input id="d-provincia" pInputText formControlName="provincia" />
+                    @if (invalido(form.controls.datos_envio.controls.provincia)) {
+                      <small class="p-error">Ingresá la provincia.</small>
+                    }
+                  </div>
+                  <div class="field">
+                    <label for="d-telefono">Teléfono</label>
+                    <input id="d-telefono" pInputText formControlName="telefono" type="tel" />
+                  </div>
+                  <div class="field">
+                    <label for="d-email">Email</label>
+                    <input id="d-email" pInputText formControlName="email" type="email" />
+                  </div>
+                </div>
+                <p-button
+                  type="button"
+                  label="Guardar datos de entrega"
+                  icon="pi pi-check"
+                  severity="secondary"
+                  size="small"
+                  [loading]="guardando()"
+                  (onClick)="guardarDatosEnvio()"
+                />
+              </div>
+            }
+          </article>
+        }
+
+        <!-- 5. promoción / cupón -->
+        <article class="paso" data-test="promociones">
+          <h2>
+            <span class="paso__numero">{{ numeros().promos }}</span> Promociones y cupones
+          </h2>
+          @if (o.promociones.length > 0) {
+            <ul class="opciones" role="radiogroup" aria-label="Promoción">
+              <li>
+                <label
+                  class="opcion"
+                  [class.opcion--activa]="idPromocion() === null && !cuponAplicado()"
+                >
+                  <input
+                    type="radio"
+                    name="promocion"
+                    [value]="null"
+                    [checked]="idPromocion() === null && !cuponAplicado()"
+                    [disabled]="ocupado()"
+                    (change)="elegirPromocion(null)"
+                  />
+                  <span class="opcion__texto"><strong>Sin promoción</strong></span>
+                </label>
+              </li>
+              @for (p of o.promociones; track p.id) {
+                <li>
+                  <label class="opcion" [class.opcion--activa]="idPromocion() === p.id">
+                    <input
+                      type="radio"
+                      name="promocion"
+                      [value]="p.id"
+                      [checked]="idPromocion() === p.id"
+                      [disabled]="ocupado()"
+                      (change)="elegirPromocion(p.id)"
+                    />
+                    <span class="opcion__texto">
+                      <strong>{{ p.nombre }}</strong>
+                      @if (p.detalle) {
+                        <small>{{ p.detalle }}</small>
+                      }
+                    </span>
+                  </label>
+                </li>
+              }
+            </ul>
+            @if (pideCodigoRn()) {
+              <div class="subpaso cupon" data-test="codigo-rn">
+                <div class="field required">
+                  <label for="codigo-rn">Código de la tarjeta o del club</label>
+                  <input id="codigo-rn" pInputText formControlName="codigo_rn" />
+                </div>
+                <p-button
+                  type="button"
+                  label="Validar"
+                  severity="secondary"
+                  size="small"
+                  [loading]="guardando()"
+                  (onClick)="guardarCodigoRn()"
+                />
+              </div>
+            }
+          }
+          <div class="subpaso cupon" data-test="cupon">
+            @if (cuponAplicado()) {
+              <p class="cupon__aplicado">
+                <i class="pi pi-ticket" aria-hidden="true"></i>
+                Cupón <strong>{{ cuponAplicado() }}</strong> aplicado
+                @if (v.promocion) {
+                  ({{ v.promocion.nombre }})
+                }
+                <button type="button" class="enlace" [disabled]="ocupado()" (click)="quitarCupon()">
+                  Quitar
+                </button>
+              </p>
+            } @else {
+              <div class="field">
+                <label for="cupon">¿Tenés un cupón de descuento?</label>
+                <input
+                  id="cupon"
+                  pInputText
+                  formControlName="codigo_cupon"
+                  placeholder="Código"
+                  autocapitalize="characters"
+                  (keydown.enter)="$event.preventDefault(); aplicarCupon()"
+                />
+                @if (errorCupon()) {
+                  <small class="p-error" data-test="error-cupon">{{ errorCupon() }}</small>
+                }
+              </div>
+              <p-button
+                type="button"
+                label="Aplicar"
+                severity="secondary"
+                size="small"
+                [loading]="guardando()"
+                [disabled]="!form.controls.codigo_cupon.value.trim()"
+                (onClick)="aplicarCupon()"
+              />
+            }
+          </div>
+        </article>
+
+        <!-- 6. forma de pago -->
+        <article class="paso" data-test="formas-pago">
+          <h2>
+            <span class="paso__numero">{{ numeros().pago }}</span> Cómo pagás
+          </h2>
+          @if (o.formas_pago.length === 0) {
+            <p-message
+              severity="warn"
+              text="Esta función no tiene formas de pago habilitadas para la web."
+            />
+          }
+          <ul class="opciones" role="radiogroup" aria-label="Forma de pago">
+            @for (f of o.formas_pago; track f.id) {
+              <li>
+                <label class="opcion" [class.opcion--activa]="idFormaPago() === f.id">
+                  <input
+                    type="radio"
+                    name="forma_pago"
+                    [value]="f.id"
+                    [checked]="idFormaPago() === f.id"
+                    [disabled]="ocupado()"
+                    (change)="elegirFormaPago(f)"
+                  />
+                  @if (f.logoUrl) {
+                    <img class="opcion__logo" [src]="f.logoUrl" [alt]="f.nombre" loading="lazy" />
+                  }
+                  <span class="opcion__texto">
+                    <strong>{{ f.nombre }}</strong>
+                    @if (f.descripcion) {
+                      <small>{{ f.descripcion }}</small>
+                    }
+                  </span>
+                  <span class="opcion__monto">
+                    {{ f.contado.total | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}
+                  </span>
+                </label>
+                @if (idFormaPago() === f.id && cuotasVisibles()) {
+                  <ul class="cuotas" role="radiogroup" aria-label="Cuotas" data-test="cuotas">
+                    @for (c of f.cuotas; track c.id) {
+                      <li>
+                        <label class="cuota" [class.cuota--activa]="idCuota() === c.id">
+                          <input
+                            type="radio"
+                            name="cuota"
+                            [value]="c.id"
+                            [checked]="idCuota() === c.id"
+                            [disabled]="ocupado()"
+                            (change)="elegirCuota(c)"
+                          />
+                          <span class="cuota__texto">
+                            @if (c.cantidad === 1) {
+                              <strong>1 pago</strong>
+                            } @else {
+                              <strong
+                                >{{ c.cantidad }} cuotas de
+                                {{
+                                  c.monto_cuota | currency: 'ARS' : 'symbol-narrow' : '1.2-2'
+                                }}</strong
+                              >
+                            }
+                            <small>
+                              Total {{ c.total | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}
+                              @if (c.variacion > 0) {
+                                · recargo
+                                {{ c.variacion | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}
+                              } @else if (c.variacion < 0) {
+                                · descuento
+                                {{ -c.variacion | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}
+                              } @else {
+                                · sin interés
+                              }
+                            </small>
+                          </span>
+                        </label>
+                      </li>
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ul>
+        </article>
+
+        <!-- 7. adicionales -->
+        @if (o.funcion.adicionales) {
+          <article class="paso" data-test="adicionales">
+            <h2><span class="paso__numero">+</span> ¿Algo más que tengamos que saber?</h2>
+            <div class="field">
+              <label for="adicionales">Comentarios para el organizador</label>
+              <textarea
+                id="adicionales"
+                pTextarea
+                rows="3"
+                formControlName="adicionales"
+              ></textarea>
+            </div>
+          </article>
+        }
+      </div>
+
+      <!-- resumen -->
+      <aside class="resumen" data-test="resumen">
+        <h2>Resumen</h2>
+        <dl>
+          <div>
+            <dt>
+              {{ v.cantidad_entradas }} {{ v.cantidad_entradas === 1 ? 'entrada' : 'entradas' }}
+            </dt>
+            <dd>{{ v.monto_subtotal | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</dd>
+          </div>
+          @if (v.monto_promocion !== 0) {
+            <div class="resumen__descuento">
+              <dt>{{ v.promocion?.nombre ?? 'Promoción' }}</dt>
+              <dd>{{ v.monto_promocion | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</dd>
+            </div>
+          }
+          @if (v.monto_envio !== 0) {
+            <div>
+              <dt>{{ v.forma_envio?.nombre ?? 'Envío' }}</dt>
+              <dd>{{ v.monto_envio | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</dd>
+            </div>
+          }
+          @if (v.monto_forma_pago !== 0) {
+            <div [class.resumen__descuento]="v.monto_forma_pago < 0">
+              <dt>
+                {{ v.monto_forma_pago > 0 ? 'Recargo' : 'Descuento' }}
+                {{ formaPago()?.nombre ?? 'forma de pago' }}
+              </dt>
+              <dd>{{ v.monto_forma_pago | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</dd>
+            </div>
+          }
+          <div class="resumen__total">
+            <dt>Total</dt>
+            <dd data-test="total">{{ total() | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</dd>
+          </div>
+          @if (cuota() && cuota()!.cantidad > 1) {
+            <div class="resumen__cuotas">
+              <dt>{{ cuota()!.cantidad }} cuotas de</dt>
+              <dd>{{ cuota()!.monto_cuota | currency: 'ARS' : 'symbol-narrow' : '1.2-2' }}</dd>
+            </div>
+          }
+        </dl>
+
+        @if (pideReglamento()) {
+          <div class="reglamento" data-test="reglamento">
+            <p-checkbox
+              inputId="reglamento"
+              formControlName="reglamento_aceptado"
+              [binary]="true"
+            />
+            <label for="reglamento">
+              Leí y acepto el
+              <button type="button" class="enlace" (click)="mostrarReglamento.set(true)">
+                reglamento del evento
+              </button>
+            </label>
+          </div>
+        } @else if (o.evento.tyc) {
+          <p class="resumen__tyc">
+            Al pagar aceptás los
+            <button type="button" class="enlace" (click)="mostrarReglamento.set(true)">
+              términos del evento</button
+            >.
+          </p>
+        }
+
+        @if (errorPago()) {
+          <p-message severity="error" [text]="errorPago()!" data-test="error-pago" />
+        }
+
+        <p-button
+          type="submit"
+          label="Pagar"
+          icon="pi pi-lock"
+          size="large"
+          styleClass="w-full"
+          [loading]="pagando()"
+          [disabled]="guardando() || o.formas_pago.length === 0"
+          data-test="pagar"
+        />
+        <p-button
+          type="button"
+          label="Cancelar compra"
+          severity="secondary"
+          [text]="true"
+          styleClass="w-full"
+          [disabled]="ocupado()"
+          (onClick)="cancelar()"
+          data-test="cancelar"
+        />
+      </aside>
+    </form>
+
+    <p-dialog
+      header="Reglamento del evento"
+      [visible]="mostrarReglamento()"
+      (visibleChange)="mostrarReglamento.set($event)"
+      [modal]="true"
+      [dismissableMask]="true"
+      [style]="{ width: 'min(40rem, 95vw)' }"
+    >
+      <div class="reglamento__texto">{{ o.evento.tyc || 'El evento no cargó un reglamento.' }}</div>
+      @if (o.evento.bases_url && o.evento.bases_url !== 'null') {
+        <p>
+          <a [href]="o.evento.bases_url" target="_blank" rel="noopener">Ver bases y condiciones</a>
+        </p>
+      }
+    </p-dialog>
+  }
+</section>

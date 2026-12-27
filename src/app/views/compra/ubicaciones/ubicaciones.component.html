@@ -1,0 +1,227 @@
+<section class="contenido ubicaciones">
+  <header class="ubicaciones__cabecera">
+    <h1>Elegí tus entradas</h1>
+    @if (seccion(); as s) {
+      <p>
+        <button type="button" class="ubicaciones__volver" (click)="volverASecciones()">
+          <i class="pi pi-arrow-left" aria-hidden="true"></i> Cambiar de sección
+        </button>
+      </p>
+    } @else {
+      <p>Primero elegí la sección; después, las ubicaciones.</p>
+    }
+  </header>
+
+  @if (errorSecciones(); as error) {
+    <p-message severity="error" [text]="error" />
+  } @else if (!secciones()) {
+    <ul class="secciones" aria-busy="true" aria-label="Cargando secciones">
+      @for (i of [1, 2, 3]; track i) {
+        <li class="seccion seccion--skeleton"><p-skeleton height="4.5rem" /></li>
+      }
+    </ul>
+  } @else if (!seccion()) {
+    @if (secciones()!.length === 0) {
+      <p-message severity="info" text="Esta función no tiene entradas a la venta por ahora." />
+    } @else {
+      <ul class="secciones" aria-label="Secciones">
+        @for (s of secciones(); track s.uuid) {
+          <li>
+            <button
+              type="button"
+              class="seccion"
+              [class.seccion--agotada]="!s.disponible"
+              [disabled]="!s.disponible"
+              [attr.data-seccion]="s.uuid"
+              (click)="elegirSeccion(s)"
+            >
+              <span class="seccion__nombre">
+                <strong>{{ s.nombre }}</strong>
+                @if (s.descripcion) {
+                  <small>{{ s.descripcion }}</small>
+                }
+                <small class="seccion__disponibles">
+                  @if (s.disponible) {
+                    {{ s.disponibles }} disponibles
+                    @if (s.tiene_ubicacion) {
+                      · butacas numeradas
+                    }
+                  } @else {
+                    Agotada
+                  }
+                </small>
+              </span>
+              <span class="seccion__precio">
+                <strong>{{ s.precio.total | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</strong>
+                @if (s.precio.servicio > 0) {
+                  <small
+                    >incluye
+                    {{ s.precio.servicio | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }} de
+                    servicio</small
+                  >
+                }
+                <i class="pi pi-chevron-right" aria-hidden="true"></i>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  } @else if (seccion(); as s) {
+    <div class="eleccion">
+      <div class="eleccion__principal">
+        <h2 class="eleccion__titulo">
+          {{ s.nombre }}
+          <small
+            >{{ s.precio.total | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }} por entrada</small
+          >
+        </h2>
+
+        @if (s.tiene_ubicacion) {
+          @if (cargandoMapa()) {
+            <p-skeleton height="14rem" aria-label="Cargando mapa" />
+          } @else if (mapa(); as m) {
+            <div class="mapa-barra">
+              <span class="mapa-barra__ayuda">
+                Tocá las butacas libres para elegirlas
+                @if (maxSeleccion(); as max) {
+                  (hasta {{ max }})
+                }
+              </span>
+              <span class="mapa-barra__zoom" role="group" aria-label="Zoom del mapa">
+                <p-button
+                  icon="pi pi-minus"
+                  [text]="true"
+                  [rounded]="true"
+                  size="small"
+                  ariaLabel="Alejar"
+                  [disabled]="nivelZoom() === 0"
+                  (onClick)="zoom(-1)"
+                />
+                <p-button
+                  icon="pi pi-plus"
+                  [text]="true"
+                  [rounded]="true"
+                  size="small"
+                  ariaLabel="Acercar"
+                  [disabled]="nivelZoom() === zooms.length - 1"
+                  (onClick)="zoom(1)"
+                />
+              </span>
+            </div>
+            <div class="escenario" aria-hidden="true">Escenario</div>
+            <app-mapa-butacas
+              modo="seleccion"
+              [seccion]="m.seccion"
+              [ubicaciones]="m.ubicaciones"
+              [maxSeleccion]="maxSeleccion()"
+              [size]="sizeButaca()"
+              [(seleccionadas)]="seleccionadas"
+            />
+          } @else {
+            <p-message severity="warn" text="No se pudo cargar el mapa de la sección." />
+          }
+        } @else {
+          <div class="field cantidad">
+            <label for="cantidad">Cantidad de entradas</label>
+            <p-inputnumber
+              inputId="cantidad"
+              [(ngModel)]="cantidad"
+              [min]="1"
+              [max]="maxCantidad()"
+              [showButtons]="true"
+              buttonLayout="horizontal"
+              incrementButtonIcon="pi pi-plus"
+              decrementButtonIcon="pi pi-minus"
+              [inputStyle]="{ width: '4rem', textAlign: 'center' }"
+            />
+            <small>Hasta {{ maxCantidad() }} por compra · {{ s.disponibles }} disponibles</small>
+          </div>
+        }
+
+        <div class="field codigo-rn">
+          <label for="codigo_rn">Código de tarjeta del club (opcional)</label>
+          <input
+            pInputText
+            id="codigo_rn"
+            type="text"
+            maxlength="50"
+            autocomplete="off"
+            placeholder="Si tenés una promoción con tarjeta"
+            [value]="codigoRn()"
+            (input)="onCodigoRn($event)"
+          />
+        </div>
+      </div>
+
+      <aside class="resumen" aria-label="Resumen">
+        <h2 class="resumen__titulo">Tu selección</h2>
+        <dl class="resumen__lineas">
+          <div>
+            <dt>Sección</dt>
+            <dd>{{ s.nombre }}</dd>
+          </div>
+          <div>
+            <dt>Entradas</dt>
+            <dd data-test="entradas">{{ entradas() }}</dd>
+          </div>
+          <div class="resumen__total">
+            <dt>Total</dt>
+            <dd data-test="total">{{ total() | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</dd>
+          </div>
+        </dl>
+        <p class="resumen__nota">Al reservar tenés 20 minutos para completar la compra.</p>
+        <p-button
+          label="Reservar"
+          icon="pi pi-arrow-right"
+          iconPos="right"
+          styleClass="w-full"
+          [loading]="reservando()"
+          [disabled]="!puedeReservar()"
+          (onClick)="reservar()"
+        />
+      </aside>
+    </div>
+  }
+</section>
+
+<p-dialog
+  header="Ya tenés una compra en curso"
+  [visible]="dialogoEnCurso()"
+  (visibleChange)="dialogoEnCurso.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: 'min(92vw, 28rem)' }"
+>
+  @if (enCurso(); as v) {
+    <p>
+      Tenés entradas reservadas
+      @if (v.evento?.nombre) {
+        para <strong>{{ v.evento?.nombre }}</strong>
+      }
+      que todavía no pagaste.
+    </p>
+    @if (v.fecha_vencimiento) {
+      <p>
+        <app-cuenta-regresiva
+          [vencimiento]="v.fecha_vencimiento"
+          etiqueta="Vence en"
+          (vencida)="onEnCursoVencida()"
+        />
+      </p>
+    }
+    <p>Podés continuar con esa compra o cancelarla y empezar de nuevo con lo que elegiste ahora.</p>
+  }
+  <ng-template #footer>
+    <p-button
+      label="Cancelarla y empezar de nuevo"
+      severity="secondary"
+      [outlined]="true"
+      [loading]="cancelando()"
+      (onClick)="cancelarYReintentar()"
+    />
+    <p-button label="Continuar con la compra en curso" (onClick)="continuarEnCurso()" />
+  </ng-template>
+</p-dialog>

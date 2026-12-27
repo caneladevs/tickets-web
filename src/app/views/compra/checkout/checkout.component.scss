@@ -1,0 +1,391 @@
+:host {
+  display: block;
+}
+
+.checkout {
+  display: grid;
+  gap: 1.25rem;
+
+  &__cargando {
+    display: grid;
+    gap: 1rem;
+  }
+
+  &__volver {
+    color: var(--p-primary-color);
+  }
+
+  &__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      margin: 0.25rem 0 0;
+      color: var(--p-text-muted-color);
+    }
+  }
+
+  &__cuerpo {
+    display: grid;
+    gap: 1.25rem;
+    align-items: start;
+
+    @media (min-width: 60rem) {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+  }
+
+  &__pasos {
+    display: grid;
+    gap: 1rem;
+  }
+}
+
+.paso {
+  padding: 1.25rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.75rem;
+  background: var(--surface-card);
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 0.75rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  &__numero {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--p-primary-color);
+    color: var(--p-primary-contrast-color);
+    font-size: 0.875rem;
+  }
+
+  &__ayuda {
+    margin: -0.25rem 0 0.75rem;
+    font-size: 0.9rem;
+    color: var(--p-text-muted-color);
+  }
+}
+
+.subpaso {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--surface-border);
+
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+  }
+}
+
+.grilla {
+  display: grid;
+  gap: 0.75rem;
+
+  @media (min-width: 40rem) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  &__ancho {
+    @media (min-width: 40rem) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+
+  label {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  input,
+  textarea {
+    width: 100%;
+  }
+
+  &.required > label::after {
+    content: ' *';
+    color: var(--p-red-500);
+  }
+}
+
+.entradas {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entrada {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--surface-ground);
+
+  &__detalle {
+    display: grid;
+
+    span {
+      font-size: 0.875rem;
+      color: var(--p-text-muted-color);
+    }
+  }
+
+  &__monto {
+    display: grid;
+    text-align: right;
+
+    small {
+      font-size: 0.75rem;
+      color: var(--p-text-muted-color);
+    }
+  }
+}
+
+.asistentes {
+  display: grid;
+  gap: 1rem;
+}
+
+.asistente {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.5rem;
+
+  legend {
+    padding: 0 0.35rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
+
+.opciones {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+
+  &:hover {
+    background: var(--surface-hover);
+  }
+
+  &--activa {
+    border-color: var(--p-primary-color);
+    background: color-mix(in srgb, var(--p-primary-color) 8%, transparent);
+  }
+
+  input {
+    accent-color: var(--p-primary-color);
+    flex: none;
+  }
+
+  &__logo {
+    flex: none;
+    width: 2.75rem;
+    height: 2rem;
+    object-fit: contain;
+  }
+
+  &__texto {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+
+    small {
+      font-size: 0.8rem;
+      color: var(--p-text-muted-color);
+    }
+  }
+
+  &__monto {
+    flex: none;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.cuotas {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.cuota {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.5rem;
+  cursor: pointer;
+
+  &--activa {
+    border-color: var(--p-primary-color);
+  }
+
+  input {
+    accent-color: var(--p-primary-color);
+  }
+
+  &__texto {
+    display: grid;
+
+    small {
+      font-size: 0.8rem;
+      color: var(--p-text-muted-color);
+    }
+  }
+}
+
+.cupon {
+  display: grid;
+  gap: 0.5rem;
+  align-items: end;
+
+  @media (min-width: 40rem) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  &__aplicado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    color: var(--p-green-700);
+
+    .enlace {
+      margin-left: 0.25rem;
+    }
+  }
+}
+
+.enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--p-primary-color);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.resumen {
+  position: sticky;
+  top: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.75rem;
+  background: var(--surface-card);
+
+  h2 {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  dl {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0;
+
+    > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    dt {
+      color: var(--p-text-muted-color);
+    }
+
+    dd {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__descuento dd {
+    color: var(--p-green-700);
+  }
+
+  &__total {
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--surface-border);
+    font-size: 1.25rem;
+    font-weight: 700;
+
+    dt {
+      color: var(--p-text-color) !important;
+    }
+  }
+
+  &__cuotas {
+    font-size: 0.9rem;
+  }
+
+  &__tyc {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--p-text-muted-color);
+  }
+}
+
+.reglamento {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+
+  &__texto {
+    white-space: pre-wrap;
+    line-height: 1.5;
+  }
+}

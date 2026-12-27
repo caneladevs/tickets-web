@@ -1,0 +1,65 @@
+<section class="contenido compras">
+  <header class="compras__cabecera">
+    <div>
+      <h1>Mis compras</h1>
+      <p>Tus entradas y las compras pendientes de pago.</p>
+    </div>
+    <a routerLink="/mi-perfil" class="compras__link">
+      <i class="pi pi-user" aria-hidden="true"></i> Mi perfil
+    </a>
+  </header>
+
+  @if (error(); as mensaje) {
+    <p-message severity="error" icon="pi pi-exclamation-circle" role="alert">{{
+      mensaje
+    }}</p-message>
+  }
+
+  @if (cargando()) {
+    <ul class="compras__lista" aria-busy="true" aria-label="Cargando compras">
+      @for (i of [1, 2, 3]; track i) {
+        <li class="compra compra--skeleton">
+          <p-skeleton height="1.25rem" width="60%" />
+          <p-skeleton height="1rem" width="40%" />
+          <p-skeleton height="1rem" width="30%" />
+        </li>
+      }
+    </ul>
+  } @else if (!compras().length && !error()) {
+    <div class="compras__vacio">
+      <i class="pi pi-ticket" aria-hidden="true"></i>
+      <h2>Todavía no tenés compras</h2>
+      <p>Cuando compres entradas vas a verlas acá, con sus estados y sus tickets.</p>
+      <a routerLink="/home" class="compras__link">Ver eventos</a>
+    </div>
+  } @else {
+    <ul class="compras__lista">
+      @for (c of compras(); track c.uuid) {
+        <li>
+          <a class="compra" [routerLink]="['/mi-perfil/compras', c.uuid]">
+            <div class="compra__texto">
+              <strong class="compra__evento">{{ c.eventoString }}</strong>
+              <span class="compra__detalle">
+                {{ c.funcionString }}
+                @if (c.lugarString) {
+                  · {{ c.lugarString }}
+                }
+              </span>
+              <span class="compra__detalle">
+                {{ c.cantidad_entradas }} {{ c.cantidad_entradas === 1 ? 'entrada' : 'entradas' }} ·
+                comprada el {{ c.createdAtString }}
+              </span>
+            </div>
+            <div class="compra__lado">
+              <span class="compra__total">{{
+                c.monto_final | currency: 'ARS' : 'symbol-narrow' : '1.2-2'
+              }}</span>
+              <p-tag [value]="c.estadoString" [severity]="severidad(c.id_estado)" />
+            </div>
+            <i class="pi pi-chevron-right compra__flecha" aria-hidden="true"></i>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</section>

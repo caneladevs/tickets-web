@@ -1,0 +1,65 @@
+<div class="mapa">
+  <div class="mapa__grilla-contenedor">
+    <table
+      class="mapa__grilla"
+      role="grid"
+      [attr.aria-label]="'Mapa de butacas' + (seccion().nombre ? ' de ' + seccion().nombre : '')"
+      [attr.aria-multiselectable]="modo() === 'seleccion'"
+      (keydown)="onGridKeydown($event)"
+    >
+      @if (aliasTrabajo().columnas.size > 0) {
+        <thead>
+          <tr>
+            <th class="mapa__esquina" scope="col"></th>
+            @for (c of columnas(); track c) {
+              <th class="mapa__cabecera mapa__cabecera--texto" scope="col">
+                {{ aliasColumna(c) ?? '' }}
+              </th>
+            }
+          </tr>
+        </thead>
+      }
+      <tbody>
+        @for (fila of celdas(); track $index) {
+          <tr role="row">
+            <th class="mapa__cabecera mapa__cabecera--fila" scope="row">
+              {{ aliasFila(fila[0].fila) ?? '' }}
+            </th>
+            @for (celda of fila; track celda.columna) {
+              <td
+                class="mapa__celda"
+                role="gridcell"
+                [class.mapa__celda--vacia]="!celda.ubicacion"
+                [attr.aria-selected]="modo() === 'seleccion' ? estaSeleccionada(celda) : null"
+              >
+                @if (celda.ubicacion) {
+                  <button
+                    type="button"
+                    class="mapa__butaca-boton"
+                    [attr.data-fila]="celda.fila"
+                    [attr.data-columna]="celda.columna"
+                    [attr.aria-label]="etiqueta(celda)"
+                    [attr.aria-pressed]="modo() === 'seleccion' ? estaSeleccionada(celda) : null"
+                    [class.mapa__butaca-boton--disponible]="esSeleccionable(celda)"
+                    [disabled]="modo() === 'lectura'"
+                    (click)="onCeldaClick(celda)"
+                  >
+                    <app-butaca
+                      [butaca]="celda.ubicacion"
+                      [estado]="estadoDe(celda)"
+                      [size]="sizeEfectivo()"
+                    />
+                  </button>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (leyenda()) {
+  <app-mapa-leyenda class="mapa__leyenda" />
+}

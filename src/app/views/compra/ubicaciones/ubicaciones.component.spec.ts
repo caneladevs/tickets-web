@@ -1,0 +1,264 @@
+import { registerLocaleData } from '@angular/common';
+import localeEsAr from '@angular/common/locales/es-AR';
+import { LOCALE_ID } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { providePrimeNG } from 'primeng/config';
+import { Subject, of } from 'rxjs';
+import { BUTACA_TIPOS, SECCION_CONFIG_TIPOS, UBICACION_ESTADOS } from '../../../../common/globals';
+import { ApiResponse } from '../../../shared/models/api-response.model';
+import { MapaSeccionPublico, VentaWeb } from '../../../shared/models/compra.model';
+import { SeccionPublica } from '../../../shared/models/publico.model';
+import { AnalyticsService } from '../../../shared/services/analytics.service';
+import { CompraService } from '../../../shared/services/compra.service';
+import { PublicoService } from '../../../shared/services/publico.service';
+import { UbicacionesComponent } from './ubicaciones.component';
+
+const ok = <T>(records: T): ApiResponse<T> => ({ status: 'success', records, message: 'ok' });
+
+const seccion = (n: number, extra: Partial<SeccionPublica> = {}): SeccionPublica => ({
+  uuid: `s-${n}`,
+  nombre: `Sección ${n}`,
+  descripcion: null,
+  tiene_ubicacion: true,
+  cantidad: 40,
+  disponibles: 40,
+  disponible: true,
+  cantidad_max: 2,
+  precio: { uuid: `p-${n}`, es_porcentaje: true, monto: 1000, servicio: 100, total: 1100 },
+  ...extra,
+});
+
+const MAPA: MapaSeccionPublico = {
+  seccion: {
+    uuid: 's-1',
+    nombre: 'Sección 1',
+    tiene_ubicacion: true,
+    filas: 1,
+    columnas: 4,
+    inicio_filas: 1,
+    cantidad: 4,
+    configs: [{ id_tipo: SECCION_CONFIG_TIPOS.ALIAS_FILA, referencia: 1, alias: 'A' }],
+  },
+  ocupadas: 1,
+  ubicaciones: [1, 2, 3, 4].map((c) => ({
+    uuid: `u-${c}`,
+    fila: 1,
+    columna: c,
+    numero: String(c),
+    descripcion: null,
+    id_tipo_butaca: BUTACA_TIPOS.NORMAL,
+    id_estado: UBICACION_ESTADOS.LIBRE,
+    id_estado_funcion: c === 4 ? UBICACION_ESTADOS.OCUPADA : UBICACION_ESTADOS.LIBRE,
+  })),
+};
+
+registerLocaleData(localeEsAr);
+
+describe('UbicacionesComponent', () => {
+  let fixture: ComponentFixture<UbicacionesComponent>;
+  let el: HTMLElement;
+  let router: Router;
+  const publico = { seccionesFuncion: vi.fn() };
+  const compra = {
+    mapaSeccion: vi.fn(),
+    reservar: vi.fn(),
+    activa: vi.fn(),
+    cancelar: vi.fn(),
+  };
+  const analytics = { seleccionarUbicaciones: vi.fn() };
+  const messages = { add: vi.fn() };
+
+  async function crear(
+    secciones: SeccionPublica[] = [
+      seccion(1),
+      seccion(2, { disponible: false, disponibles: 0 }),
+      seccion(3, { tiene_ubicacion: false, disponibles: 5, cantidad_max: 0 }),
+    ],
+  ) {
+    publico.seccionesFuncion.mockReturnValue(of(ok(secciones)));
+    compra.mapaSeccion.mockReturnValue(of(ok(MAPA)));
+    TestBed.configureTestingModule({
+      imports: [UbicacionesComponent],
+      providers: [
+        provideRouter([]),
+        providePrimeNG(),
+        { provide: LOCALE_ID, useValue: 'es-AR' },
+        { provide: PublicoService, useValue: publico },
+        { provide: CompraService, useValue: compra },
+        { provide: AnalyticsService, useValue: analytics },
+        { provide: MessageService, useValue: messages },
+      ],
+    });
+    fixture = TestBed.createComponent(UbicacionesComponent);
+    fixture.componentRef.setInput('uuidFuncion', 'f-1');
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    el = fixture.nativeElement as HTMLElement;
+  }
+
+  const botonSeccion = (uuid: string) =>
+    el.querySelector<HTMLButtonElement>(`button[data-seccion="${uuid}"]`)!;
+  const butaca = (c: number) =>
+    el.querySelector<HTMLButtonElement>(`button[data-fila="1"][data-columna="${c}"]`)!;
+  const texto = (sel: string) => el.querySelector(sel)?.textContent?.trim() ?? '';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('lista las secciones con precio y disponibilidad; la agotada queda deshabilitada', async () => {
+    await crear();
+    expect(publico.seccionesFuncion).toHaveBeenCalledWith('f-1');
+    expect(el.querySelectorAll('button.seccion').length).toBe(3);
+    expect(botonSeccion('s-1').textContent).toContain('Sección 1');
+    expect(botonSeccion('s-1').textContent).toContain('1.100');
+    expect(botonSeccion('s-1').textContent).toContain('40 disponibles');
+    expect(botonSeccion('s-2').disabled).toBe(true);
+    expect(botonSeccion('s-2').textContent).toContain('Agotada');
+  });
+
+  it('en una sección numerada carga el mapa y limita la selección a cantidad_max', async () => {
+    await crear();
+    botonSeccion('s-1').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(compra.mapaSeccion).toHaveBeenCalledWith('f-1', 's-1', { actualizado: false });
+    expect(el.querySelectorAll('app-mapa-butacas button[data-fila]').length).toBe(4);
+    butaca(1).click();
+    butaca(2).click();
+    butaca(3).click(); // tercera: supera cantidad_max = 2
+    fixture.detectChanges();
+    expect(texto('[data-test="entradas"]')).toBe('2');
+    expect(texto('[data-test="total"]')).toContain('2.200');
+    expect(messages.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'warn' }));
+    // la ocupada no se puede elegir
+    butaca(4).click();
+    fixture.detectChanges();
+    expect(texto('[data-test="entradas"]')).toBe('2');
+  });
+
+  it('reserva las butacas elegidas y navega al checkout', async () => {
+    await crear();
+    botonSeccion('s-1').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    butaca(1).click();
+    butaca(3).click();
+    fixture.detectChanges();
+    compra.reservar.mockReturnValue(
+      of(ok({ uuid: 'v-1', id_estado: 1200, monto_final: 2200, fecha_vencimiento: 'x' })),
+    );
+    await fixture.componentInstance['reservar']();
+    expect(compra.reservar).toHaveBeenCalledWith({
+      uuid_funcion: 'f-1',
+      uuid_seccion: 's-1',
+      uuids_ubicacion: ['u-1', 'u-3'],
+    });
+    expect(analytics.seleccionarUbicaciones).toHaveBeenCalledWith('f-1', 2);
+    expect(router.navigate).toHaveBeenCalledWith(['/compra', 'v-1', 'checkout']);
+  });
+
+  it('en una sección sin ubicación reserva por cantidad, acotada a lo disponible', async () => {
+    await crear();
+    botonSeccion('s-3').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(compra.mapaSeccion).not.toHaveBeenCalled();
+    expect(el.querySelector('p-inputnumber')).not.toBeNull();
+    expect(fixture.componentInstance['maxCantidad']()).toBe(5);
+    fixture.componentInstance['cantidad'].set(3);
+    fixture.detectChanges();
+    expect(texto('[data-test="total"]')).toContain('3.300');
+    compra.reservar.mockReturnValue(
+      of(ok({ uuid: 'v-2', id_estado: 1200, monto_final: 3300, fecha_vencimiento: 'x' })),
+    );
+    await fixture.componentInstance['reservar']();
+    expect(compra.reservar).toHaveBeenCalledWith({
+      uuid_funcion: 'f-1',
+      uuid_seccion: 's-3',
+      cantidad: 3,
+    });
+  });
+
+  it('con VENTA_EN_CURSO abre el diálogo y permite continuar con la compra en curso', async () => {
+    await crear();
+    botonSeccion('s-3').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    compra.reservar.mockReturnValue(
+      of({
+        status: 'error',
+        records: 409,
+        message: 'Ya tenés una compra en curso.',
+        code: 'VENTA_EN_CURSO',
+        datos: { uuid: 'v-0' },
+      } as ApiResponse<unknown>),
+    );
+    compra.activa.mockReturnValue(
+      of(ok({ uuid: 'v-0', fecha_vencimiento: null, evento: { nombre: 'Jazz' } } as VentaWeb)),
+    );
+    await fixture.componentInstance['reservar']();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['dialogoEnCurso']()).toBe(true);
+    expect(router.navigate).not.toHaveBeenCalled();
+    fixture.componentInstance['continuarEnCurso']();
+    expect(router.navigate).toHaveBeenCalledWith(['/compra', 'v-0', 'checkout']);
+  });
+
+  it('con VENTA_EN_CURSO "cancelar y empezar de nuevo" cancela la anterior y reintenta', async () => {
+    await crear();
+    botonSeccion('s-3').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const respuestas = new Subject<ApiResponse<unknown>>();
+    compra.reservar
+      .mockReturnValueOnce(
+        of({
+          status: 'error',
+          records: 409,
+          message: 'en curso',
+          code: 'VENTA_EN_CURSO',
+          datos: { uuid: 'v-0' },
+        } as ApiResponse<unknown>),
+      )
+      .mockReturnValueOnce(
+        of(ok({ uuid: 'v-9', id_estado: 1200, monto_final: 1100, fecha_vencimiento: 'x' })),
+      );
+    compra.activa.mockReturnValue(of(ok({ uuid: 'v-0', fecha_vencimiento: null } as VentaWeb)));
+    compra.cancelar.mockReturnValue(of(ok(null)));
+    await fixture.componentInstance['reservar']();
+    await fixture.componentInstance['cancelarYReintentar']();
+    expect(compra.cancelar).toHaveBeenCalledWith('v-0');
+    expect(compra.reservar).toHaveBeenCalledTimes(2);
+    expect(router.navigate).toHaveBeenCalledWith(['/compra', 'v-9', 'checkout']);
+    respuestas.complete();
+  });
+
+  it('con UBICACION_OCUPADA avisa, limpia la selección y recarga el mapa', async () => {
+    await crear();
+    botonSeccion('s-1').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    butaca(1).click();
+    fixture.detectChanges();
+    compra.reservar.mockReturnValue(
+      of({
+        status: 'error',
+        records: 409,
+        message: 'ocupada',
+        code: 'UBICACION_OCUPADA',
+      } as ApiResponse<unknown>),
+    );
+    await fixture.componentInstance['reservar']();
+    fixture.detectChanges();
+    expect(messages.add).toHaveBeenCalledWith(
+      expect.objectContaining({ summary: 'Butaca ocupada' }),
+    );
+    expect(fixture.componentInstance['seleccionadas']()).toEqual([]);
+    expect(compra.mapaSeccion).toHaveBeenCalledTimes(2);
+  });
+});

@@ -1,0 +1,179 @@
+<section class="contenido estado">
+  @switch (vista()) {
+    @case ('cargando') {
+      <div class="tarjeta" aria-busy="true">
+        <p-skeleton shape="circle" size="4rem" />
+        <p-skeleton height="1.75rem" width="60%" />
+        <p-skeleton height="1rem" width="80%" />
+      </div>
+    }
+    @case ('error') {
+      <div class="tarjeta tarjeta--error" data-test="error">
+        <i class="pi pi-times-circle tarjeta__icono" aria-hidden="true"></i>
+        <h1>No encontramos la compra</h1>
+        <p>{{ error() }}</p>
+        <div class="acciones">
+          <p-button label="Ir a mis compras" routerLink="/mi-perfil/compras" severity="secondary" />
+          <p-button label="Volver al inicio" routerLink="/" [text]="true" />
+        </div>
+      </div>
+    }
+    @case ('confirmando') {
+      <div class="tarjeta" data-test="confirmando">
+        <i class="pi pi-spin pi-spinner tarjeta__icono tarjeta__icono--info" aria-hidden="true"></i>
+        <h1>Estamos confirmando tu pago</h1>
+        <p>Esperá unos segundos, la pasarela nos está avisando el resultado.</p>
+        <ng-container *ngTemplateOutlet="resumen" />
+      </div>
+    }
+    @case ('finalizada') {
+      @let v = venta()!;
+      <div class="tarjeta tarjeta--ok" data-test="finalizada">
+        <i class="pi pi-check-circle tarjeta__icono tarjeta__icono--ok" aria-hidden="true"></i>
+        <h1>¡Listo, ya tenés tus entradas!</h1>
+        <p>
+          Te las mandamos a <strong>{{ v.comprador?.email ?? 'tu email' }}</strong>. También podés
+          descargarlas ahora o verlas en <a routerLink="/mi-perfil/compras">mis compras</a>.
+        </p>
+        <ng-container *ngTemplateOutlet="resumen" />
+        <div class="acciones">
+          <p-button
+            label="Descargar entradas"
+            icon="pi pi-download"
+            [loading]="descargando()"
+            (onClick)="descargar()"
+            data-test="descargar"
+          />
+          <p-button
+            label="Reenviar por email"
+            icon="pi pi-envelope"
+            severity="secondary"
+            [loading]="reenviando()"
+            (onClick)="reenviar()"
+            data-test="reenviar"
+          />
+        </div>
+        @if (enlaceEvento()) {
+          <a class="estado__enlace" [routerLink]="['/evento', enlaceEvento()]">Volver al evento</a>
+        }
+      </div>
+    }
+    @case ('pendiente') {
+      @let v = venta()!;
+      <div class="tarjeta tarjeta--pendiente" data-test="pendiente">
+        <i class="pi pi-clock tarjeta__icono tarjeta__icono--pendiente" aria-hidden="true"></i>
+        <h1>Tu compra está pendiente de pago</h1>
+        @if (pagoManual()) {
+          <p>
+            Elegiste <strong>{{ v.cuota?.forma_pago?.nombre ?? 'pagar fuera de la web' }}</strong>.
+            Cuando el organizador registre el pago te mandamos las entradas por email. Guardá este
+            código: <strong class="estado__codigo">{{ v.uuid.slice(0, 8).toUpperCase() }}</strong>.
+          </p>
+        } @else {
+          <p>
+            La pasarela todavía no confirmó el pago. Si pagaste, en unos minutos te llegan las
+            entradas por email. Si no llegaste a pagar, podés volver a intentar.
+          </p>
+        }
+        <ng-container *ngTemplateOutlet="resumen" />
+        <div class="acciones">
+          <p-button
+            label="Actualizar estado"
+            icon="pi pi-refresh"
+            severity="secondary"
+            (onClick)="actualizar()"
+            data-test="actualizar"
+          />
+          <p-button
+            label="Elegir otra forma de pago"
+            icon="pi pi-replay"
+            [text]="true"
+            [loading]="reintentando()"
+            (onClick)="reintentar()"
+            data-test="reintentar"
+          />
+        </div>
+        <a class="estado__enlace" routerLink="/mi-perfil/compras">Ver mis compras</a>
+      </div>
+    }
+    @case ('rechazada') {
+      <div class="tarjeta tarjeta--error" data-test="rechazada">
+        <i class="pi pi-times-circle tarjeta__icono tarjeta__icono--error" aria-hidden="true"></i>
+        <h1>El pago no se pudo completar</h1>
+        <p>
+          La pasarela rechazó el pago. Tus entradas siguen reservadas: podés intentar con otra forma
+          de pago.
+        </p>
+        <ng-container *ngTemplateOutlet="resumen" />
+        <div class="acciones">
+          <p-button
+            label="Volver a intentar"
+            icon="pi pi-replay"
+            [loading]="reintentando()"
+            (onClick)="reintentar()"
+            data-test="reintentar"
+          />
+        </div>
+      </div>
+    }
+    @case ('cancelada') {
+      <div class="tarjeta" data-test="cancelada">
+        <i class="pi pi-ban tarjeta__icono" aria-hidden="true"></i>
+        <h1>La compra fue cancelada</h1>
+        <p>Las entradas volvieron a estar disponibles. Si querés, podés empezar de nuevo.</p>
+        <div class="acciones">
+          @if (enlaceEvento()) {
+            <p-button
+              label="Volver a comprar"
+              icon="pi pi-ticket"
+              [routerLink]="['/evento', enlaceEvento()]"
+            />
+          } @else {
+            <p-button label="Ver eventos" icon="pi pi-ticket" routerLink="/" />
+          }
+        </div>
+      </div>
+    }
+  }
+</section>
+
+<ng-template #resumen>
+  @if (venta(); as v) {
+    <dl class="resumen" data-test="resumen">
+      <div>
+        <dt>Evento</dt>
+        <dd>{{ v.evento?.nombre }}</dd>
+      </div>
+      @if (v.funcion) {
+        <div>
+          <dt>Función</dt>
+          <dd>
+            {{ v.funcion.fecha_desde | date: "EEEE d 'de' MMMM, HH:mm" : '-0300' }} hs
+            @if (v.funcion.lugar?.nombre) {
+              · {{ v.funcion.lugar!.nombre }}
+            }
+          </dd>
+        </div>
+      }
+      <div>
+        <dt>Entradas</dt>
+        <dd>
+          @for (u of v.ubicaciones; track u.uuid) {
+            @if (!u.descartada) {
+              <span class="resumen__entrada">
+                {{ u.seccionString }}
+                @if (u.ubicacionString) {
+                  · {{ u.ubicacionString }}
+                }
+              </span>
+            }
+          }
+        </dd>
+      </div>
+      <div class="resumen__total">
+        <dt>Total</dt>
+        <dd data-test="total">{{ v.monto_final | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</dd>
+      </div>
+    </dl>
+  }
+</ng-template>

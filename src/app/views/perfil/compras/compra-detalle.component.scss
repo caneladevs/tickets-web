@@ -1,0 +1,131 @@
+/* Detalle de una compra: cabecera, acciones y bloques (entradas, resumen, pagos). */
+:host {
+  display: block;
+}
+
+.detalle {
+  max-width: 48rem;
+  display: grid;
+  gap: 1rem;
+
+  &__volver,
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+    color: var(--p-primary-color);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &__skeleton {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  &__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: 0.75rem;
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    p {
+      margin: 0.25rem 0 0;
+    }
+  }
+
+  &__muted {
+    color: var(--p-text-muted-color);
+    font-size: 0.875rem;
+  }
+
+  &__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  &__bloque {
+    display: grid;
+    gap: 0.5rem;
+
+    h2 {
+      margin: 0;
+      font-size: 1.125rem;
+    }
+  }
+}
+
+.entradas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.entrada {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--tk-line, #e2e8f0);
+  border-radius: 10px;
+  background: #fff;
+
+  &__texto {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  &__lado {
+    display: grid;
+    justify-items: end;
+    gap: 0.25rem;
+    white-space: nowrap;
+  }
+}
+
+.resumen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 1rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--tk-line, #e2e8f0);
+  border-radius: 10px;
+  background: #fff;
+
+  dt {
+    color: var(--p-text-muted-color);
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  &__total {
+    font-weight: 700;
+    color: inherit;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--tk-line, #e2e8f0);
+  }
+}

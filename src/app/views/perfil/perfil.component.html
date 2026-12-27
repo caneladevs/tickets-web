@@ -1,0 +1,269 @@
+<section class="contenido perfil">
+  <header class="perfil__cabecera">
+    <div>
+      <h1>Mi perfil</h1>
+      <p>{{ email() }}</p>
+    </div>
+    <a routerLink="/mi-perfil/compras" class="perfil__link">
+      <i class="pi pi-ticket" aria-hidden="true"></i> Mis compras
+    </a>
+  </header>
+
+  @if (perfilIncompleto()) {
+    <p-message severity="warn" icon="pi pi-id-card" role="status" styleClass="perfil__aviso">
+      Para poder comprar entradas necesitamos tu documento. Completá tus datos y guardá.
+    </p-message>
+  }
+
+  @if (error(); as mensaje) {
+    <p-message severity="error" icon="pi pi-exclamation-circle" role="alert" aria-live="assertive">
+      {{ mensaje }}
+    </p-message>
+  }
+
+  <p-tabs [value]="solapa()" (valueChange)="cambiarSolapa($event)" scrollable>
+    <p-tablist>
+      <p-tab value="datos">Datos</p-tab>
+      <p-tab value="domicilio">Domicilio</p-tab>
+      <p-tab value="clave">Contraseña</p-tab>
+    </p-tablist>
+    <p-tabpanels>
+      <p-tabpanel value="datos">
+        <form [formGroup]="formDatos" (ngSubmit)="guardarDatos()" novalidate class="perfil__form">
+          <div class="field required">
+            <label for="nombre">Nombre</label>
+            <input
+              pInputText
+              id="nombre"
+              formControlName="nombre"
+              autocomplete="given-name"
+              [invalid]="invalidoDatos('nombre')"
+              [attr.aria-invalid]="invalidoDatos('nombre')"
+              fluid
+            />
+            @if (invalidoDatos('nombre')) {
+              <small class="p-error">Ingresá tu nombre.</small>
+            }
+          </div>
+          <div class="field required">
+            <label for="apellido">Apellido</label>
+            <input
+              pInputText
+              id="apellido"
+              formControlName="apellido"
+              autocomplete="family-name"
+              [invalid]="invalidoDatos('apellido')"
+              [attr.aria-invalid]="invalidoDatos('apellido')"
+              fluid
+            />
+            @if (invalidoDatos('apellido')) {
+              <small class="p-error">Ingresá tu apellido.</small>
+            }
+          </div>
+          <div class="field required">
+            <label for="documento">Documento (DNI)</label>
+            <input
+              #documento
+              pInputText
+              id="documento"
+              formControlName="documento"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="Solo números"
+              [invalid]="invalidoDatos('documento')"
+              [attr.aria-invalid]="invalidoDatos('documento')"
+              fluid
+            />
+            @if (invalidoDatos('documento')) {
+              <small class="p-error">El documento tiene entre 6 y 10 dígitos, sin puntos.</small>
+            }
+          </div>
+          <div class="field">
+            <label for="celular">Celular</label>
+            <input
+              pInputText
+              id="celular"
+              formControlName="celular"
+              inputmode="tel"
+              autocomplete="tel"
+              placeholder="+54 299 1234567"
+              [invalid]="invalidoDatos('celular')"
+              fluid
+            />
+            @if (invalidoDatos('celular')) {
+              <small class="p-error">El celular no puede superar los 30 caracteres.</small>
+            }
+          </div>
+          <div class="field">
+            <label for="email">Correo electrónico</label>
+            <input pInputText id="email" [value]="email()" disabled fluid />
+            <small class="perfil__ayuda">El email no se puede cambiar desde acá.</small>
+          </div>
+          <p-button
+            type="submit"
+            label="Guardar datos"
+            icon="pi pi-check"
+            [loading]="guardando()"
+            [disabled]="cargando()"
+          />
+        </form>
+      </p-tabpanel>
+
+      <p-tabpanel value="domicilio">
+        <form
+          [formGroup]="formDomicilio"
+          (ngSubmit)="guardarDomicilio()"
+          novalidate
+          class="perfil__form"
+        >
+          <div class="field required">
+            <label for="provincia">Provincia</label>
+            <p-select
+              inputId="provincia"
+              formControlName="id_provincia"
+              [options]="provincias()"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Elegí la provincia"
+              [filter]="true"
+              filterBy="label"
+              appendTo="body"
+              [invalid]="invalidoDomicilio('id_provincia')"
+              (onChange)="cambioProvincia($event.value)"
+              fluid
+            />
+            @if (invalidoDomicilio('id_provincia')) {
+              <small class="p-error">Elegí la provincia.</small>
+            }
+          </div>
+          <div class="field required">
+            <label for="localidad">Localidad</label>
+            <p-select
+              inputId="localidad"
+              formControlName="id_localidad"
+              [options]="localidades()"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="cargandoLocalidades() ? 'Cargando...' : 'Elegí la localidad'"
+              [filter]="true"
+              filterBy="label"
+              appendTo="body"
+              [loading]="cargandoLocalidades()"
+              [invalid]="invalidoDomicilio('id_localidad')"
+              fluid
+            />
+            @if (invalidoDomicilio('id_localidad')) {
+              <small class="p-error">Elegí la localidad.</small>
+            }
+          </div>
+          <div class="field required">
+            <label for="calle">Calle</label>
+            <input
+              pInputText
+              id="calle"
+              formControlName="calle"
+              autocomplete="address-line1"
+              [invalid]="invalidoDomicilio('calle')"
+              fluid
+            />
+            @if (invalidoDomicilio('calle')) {
+              <small class="p-error">Ingresá la calle.</small>
+            }
+          </div>
+          <div class="perfil__fila">
+            <div class="field">
+              <label for="numero">Número</label>
+              <p-inputnumber
+                inputId="numero"
+                formControlName="numero"
+                [useGrouping]="false"
+                [min]="0"
+                placeholder="S/N"
+                fluid
+              />
+            </div>
+            <div class="field">
+              <label for="piso">Piso</label>
+              <input pInputText id="piso" formControlName="piso" fluid />
+            </div>
+            <div class="field">
+              <label for="dpto">Depto</label>
+              <input pInputText id="dpto" formControlName="dpto" fluid />
+            </div>
+          </div>
+          <p-button
+            type="submit"
+            label="Guardar domicilio"
+            icon="pi pi-check"
+            [loading]="guardando()"
+            [disabled]="cargando()"
+          />
+        </form>
+      </p-tabpanel>
+
+      <p-tabpanel value="clave">
+        <form [formGroup]="formClave" (ngSubmit)="cambiarClave()" novalidate class="perfil__form">
+          <div class="field required">
+            <label for="pass_actual">Contraseña actual</label>
+            <p-password
+              inputId="pass_actual"
+              formControlName="pass_actual"
+              autocomplete="current-password"
+              [feedback]="false"
+              [toggleMask]="true"
+              [invalid]="invalidoClave('pass_actual')"
+              ariaLabel="Contraseña actual"
+              [fluid]="true"
+            />
+            @if (invalidoClave('pass_actual')) {
+              <small class="p-error">Ingresá tu contraseña actual.</small>
+            }
+          </div>
+          <div class="field required">
+            <label for="pass">Nueva contraseña</label>
+            <p-password
+              inputId="pass"
+              formControlName="pass"
+              autocomplete="new-password"
+              [toggleMask]="true"
+              [invalid]="invalidoClave('pass')"
+              ariaLabel="Nueva contraseña"
+              promptLabel="Al menos 8 caracteres"
+              weakLabel="Débil"
+              mediumLabel="Media"
+              strongLabel="Fuerte"
+              [fluid]="true"
+            />
+            @if (invalidoClave('pass')) {
+              <small class="p-error">La contraseña tiene que tener entre 8 y 100 caracteres.</small>
+            }
+          </div>
+          <div class="field required">
+            <label for="confirmar">Repetir la nueva contraseña</label>
+            <p-password
+              inputId="confirmar"
+              formControlName="confirmar"
+              autocomplete="new-password"
+              [feedback]="false"
+              [toggleMask]="true"
+              [invalid]="invalidoClave('confirmar') || clavesDistintas()"
+              ariaLabel="Repetir la nueva contraseña"
+              [fluid]="true"
+            />
+            @if (clavesDistintas()) {
+              <small class="p-error">Las contraseñas no coinciden.</small>
+            } @else if (invalidoClave('confirmar')) {
+              <small class="p-error">Repetí la nueva contraseña.</small>
+            }
+          </div>
+          <p-button
+            type="submit"
+            label="Cambiar contraseña"
+            icon="pi pi-lock"
+            [loading]="guardando()"
+          />
+        </form>
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+</section>

@@ -1,0 +1,66 @@
+/* Mi perfil: mobile first, formularios en una columna; en escritorio el ancho queda acotado. */
+:host {
+  display: block;
+}
+
+.perfil {
+  max-width: 44rem;
+  display: grid;
+  gap: 1rem;
+
+  &__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 0.75rem;
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      margin: 0.25rem 0 0;
+      color: var(--p-text-muted-color);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+    color: var(--p-primary-color);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &__form {
+    display: grid;
+    gap: 0.25rem;
+    padding-top: 0.5rem;
+
+    p-button {
+      justify-self: start;
+      margin-top: 0.5rem;
+    }
+  }
+
+  &__fila {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  &__ayuda {
+    color: var(--p-text-muted-color);
+    font-size: 0.8125rem;
+  }
+}

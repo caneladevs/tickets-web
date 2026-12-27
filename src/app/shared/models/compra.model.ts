@@ -1,0 +1,164 @@
+/**
+ * Compra web (`tic-venta/web/*` de tickets-backend) y mapa público de una sección. Lo que la
+ * selección de ubicaciones reserva y el checkout, los estados y "mis compras" leen.
+ */
+import { SeccionConfigItem, UbicacionMapa } from '../components/mapa-butacas/mapa-butacas.model';
+
+/** `POST tic-venta/web`: una sección, por cantidad o por butacas. */
+export interface ReservaDto {
+  uuid_funcion: string;
+  uuid_seccion: string;
+  /** Secciones sin butacas numeradas. */
+  cantidad?: number;
+  /** Secciones numeradas: uuids de `tic_ubicacion`. */
+  uuids_ubicacion?: string[];
+  codigo_rn?: string | null;
+}
+
+/** Respuesta de la reserva: la venta recién creada (estado Creada, vence a los 20 minutos). */
+export interface VentaReservada {
+  uuid: string;
+  id_estado: number;
+  monto_final: number;
+  /** ISO 8601 UTC. */
+  fecha_vencimiento: string;
+}
+
+export interface CatalogoItem {
+  id: number;
+  nombre: string;
+  descripcion: string;
+}
+
+/** Entrada de una compra (`tic_venta_ubicacion` con su sección y butaca). */
+export interface VentaWebUbicacion {
+  uuid: string;
+  monto: number;
+  monto_servicio: number;
+  monto_variacion: number;
+  monto_servicio_variacion: number;
+  /** Suma de los cuatro montos, la calcula la API. */
+  monto_total: number;
+  nro_entrada: string | null;
+  codigo_qr: string | null;
+  descartada: boolean;
+  acreditada: boolean;
+  fecha_acreditacion: string | null;
+  seccion: { nombre: string; tiene_ubicacion: boolean } | null;
+  ubicacion: {
+    uuid: string;
+    fila: number;
+    columna: number;
+    numero: string | null;
+    descripcion: string | null;
+  } | null;
+  /** "Platea" */
+  seccionString: string;
+  /** "F: A B: 12" o el número de butaca; vacío en secciones sin ubicación. */
+  ubicacionString: string;
+  /** Datos del asistente si la función los pide. */
+  dato: Record<string, unknown> | null;
+}
+
+/** Intento de pago de la compra (`tic_venta_pago`), para "mis compras". */
+export interface VentaWebPago {
+  uuid: string;
+  id_estado: number;
+  monto: number;
+  cuotas: number | null;
+  ultimos_digitos: string | null;
+  created_at: string;
+  pasarela: CatalogoItem | null;
+  estado: CatalogoItem | null;
+}
+
+export interface VentaWebComprador {
+  nombre: string | null;
+  apellido: string | null;
+  documento: string | null;
+  email: string | null;
+  telefono: string | null;
+  localidad: string | null;
+}
+
+/**
+ * Compra del comprador logueado (`GET tic-venta/web/:uuid`, `GET tic-venta/web/activa`,
+ * `GET tic-venta/web/mis-compras`): la ficha de `buscarFicha` del backend. Los campos de pago,
+ * cuota y envío los completa el checkout; acá van como opcionales.
+ */
+export interface VentaWeb {
+  uuid: string;
+  id_estado: number;
+  estado: CatalogoItem | null;
+  tipo?: CatalogoItem | null;
+  evento: { uuid: string; nombre: string; enlace: string | null } | null;
+  funcion: {
+    uuid: string;
+    /** ISO 8601 UTC. */
+    fecha_desde: string;
+    lugar: { nombre: string } | null;
+  } | null;
+  cantidad_entradas: number;
+  monto_subtotal: number;
+  monto_promocion: number;
+  monto_envio: number;
+  monto_forma_pago: number;
+  monto_final: number;
+  codigo_rn: string | null;
+  codigo_retiro: string | null;
+  fecha_retiro: string | null;
+  reglamento_aceptado: boolean;
+  /** ISO 8601 UTC; null cuando la compra ya no está en curso. */
+  fecha_vencimiento: string | null;
+  created_at: string;
+  ubicaciones: VentaWebUbicacion[];
+  comprador: VentaWebComprador | null;
+  forma_envio?: { id: number; nombre: string; datos_adicionales: boolean } | null;
+  promocion?: { id: number; nombre: string } | null;
+  cupon?: { id: number; codigo: string } | null;
+  cuota?: {
+    cantidad: number;
+    monto_subtotal: number;
+    monto_variacion: number;
+    monto_total: number;
+    forma_pago: {
+      id: number;
+      nombre: string;
+      id_tipo: number;
+      id_pasarela: number | null;
+      admite_cuotas: boolean;
+    } | null;
+  } | null;
+  envio?: Record<string, unknown> | null;
+  pagos: VentaWebPago[];
+  adicionales?: unknown[];
+  /** Cadenas que agrega la API para mostrar. */
+  createdAtString: string;
+  estadoString: string;
+  eventoString: string;
+  funcionString: string;
+  lugarString: string;
+  compradorString?: string;
+  fechaVencimientoString?: string;
+}
+
+/** `GET publico/funcion/:uuidFuncion/seccion/:uuidSeccion/ubicaciones`. */
+export interface MapaSeccionPublico {
+  seccion: {
+    uuid: string;
+    nombre: string;
+    tiene_ubicacion: boolean;
+    filas: number;
+    columnas: number;
+    inicio_filas: number | null;
+    cantidad: number;
+    configs: SeccionConfigItem[];
+  };
+  ocupadas: number;
+  ubicaciones: UbicacionMapa[];
+}
+
+/** Códigos de negocio de `POST tic-venta/web` (409). */
+export const CODIGO_VENTA_EN_CURSO = 'VENTA_EN_CURSO';
+export const CODIGO_UBICACION_OCUPADA = 'UBICACION_OCUPADA';
+export const CODIGO_SIN_DISPONIBILIDAD = 'SIN_DISPONIBILIDAD';

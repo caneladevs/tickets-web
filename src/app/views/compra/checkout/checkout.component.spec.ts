@@ -1,0 +1,385 @@
+import { registerLocaleData } from '@angular/common';
+import localeEsAr from '@angular/common/locales/es-AR';
+import { LOCALE_ID, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { providePrimeNG } from 'primeng/config';
+import { of } from 'rxjs';
+import { VENTA_ESTADOS } from '../../../../common/globals';
+import { ApiResponse } from '../../../shared/models/api-response.model';
+import { OpcionesCheckout } from '../../../shared/models/checkout.model';
+import { VentaWeb } from '../../../shared/models/compra.model';
+import { AnalyticsService } from '../../../shared/services/analytics.service';
+import { AuthService } from '../../../shared/services/auth.service';
+import { CheckoutService } from '../../../shared/services/checkout.service';
+import { CompraService } from '../../../shared/services/compra.service';
+import { CheckoutComponent } from './checkout.component';
+
+registerLocaleData(localeEsAr);
+
+const ok = <T>(records: T): ApiResponse<T> => ({ status: 'success', message: 'OK', records });
+const error = (message: string, code?: string): ApiResponse<never> =>
+  ({ status: 'error', message, records: null, code }) as unknown as ApiResponse<never>;
+
+const venta = (extra: Partial<VentaWeb> = {}): VentaWeb =>
+  ({
+    uuid: 'v-1',
+    id_estado: VENTA_ESTADOS.CREADA,
+    estado: null,
+    evento: { uuid: 'e-1', nombre: 'Jazz en el lago', enlace: 'jazz-en-el-lago' },
+    funcion: { uuid: 'f-1', fecha_desde: '2027-03-12T23:30:00.000Z', lugar: { nombre: 'Teatro' } },
+    cantidad_entradas: 2,
+    monto_subtotal: 2200,
+    monto_promocion: 0,
+    monto_envio: 0,
+    monto_forma_pago: 0,
+    monto_final: 2200,
+    codigo_rn: null,
+    codigo_retiro: null,
+    fecha_retiro: null,
+    reglamento_aceptado: false,
+    fecha_vencimiento: new Date(Date.now() + 15 * 60_000).toISOString(),
+    created_at: '2026-12-27T15:00:00.000Z',
+    ubicaciones: [
+      {
+        uuid: 'vu-1',
+        monto: 1000,
+        monto_servicio: 100,
+        monto_variacion: 0,
+        monto_servicio_variacion: 0,
+        monto_total: 1100,
+        nro_entrada: null,
+        codigo_qr: null,
+        descartada: false,
+        acreditada: false,
+        fecha_acreditacion: null,
+        seccion: { nombre: 'Campo', tiene_ubicacion: false },
+        ubicacion: null,
+        seccionString: 'Campo',
+        ubicacionString: '',
+        dato: null,
+      },
+      {
+        uuid: 'vu-2',
+        monto: 1000,
+        monto_servicio: 100,
+        monto_variacion: 0,
+        monto_servicio_variacion: 0,
+        monto_total: 1100,
+        nro_entrada: null,
+        codigo_qr: null,
+        descartada: false,
+        acreditada: false,
+        fecha_acreditacion: null,
+        seccion: { nombre: 'Campo', tiene_ubicacion: false },
+        ubicacion: null,
+        seccionString: 'Campo',
+        ubicacionString: '',
+        dato: null,
+      },
+    ],
+    comprador: null,
+    ...extra,
+  }) as VentaWeb;
+
+const opciones = (extra: Partial<OpcionesCheckout> = {}): OpcionesCheckout => ({
+  venta: {
+    uuid: 'v-1',
+    id_estado: VENTA_ESTADOS.CREADA,
+    cantidad_entradas: 2,
+    monto_subtotal: 2200,
+    monto_promocion: 0,
+    monto_envio: 0,
+    monto_forma_pago: 0,
+    monto_final: 2200,
+    fecha_vencimiento: null,
+    reglamento_aceptado: false,
+  },
+  funcion: {
+    uuid: 'f-1',
+    fecha_desde: '2027-03-12T23:30:00.000Z',
+    cantidad_max: 6,
+    carga_datos: false,
+    adicionales: false,
+    reglamento_acepta: false,
+  },
+  evento: {
+    nombre: 'Jazz en el lago',
+    enlace: 'jazz-en-el-lago',
+    tyc: 'Sin cambios.',
+    bases_url: null,
+  },
+  campos_entrada: ['nombre', 'apellido', 'documento', 'email', 'telefono'],
+  formas_pago: [
+    {
+      id: 3,
+      nombre: 'Efectivo en boletería',
+      sigla: 'EF',
+      descripcion: null,
+      id_tipo: 1480,
+      id_pasarela: 1245,
+      admite_cuotas: false,
+      logoUrl: null,
+      contado: { total: 2200 },
+      cuotas: [],
+    },
+    {
+      id: 4,
+      nombre: 'Tarjeta de crédito',
+      sigla: 'TC',
+      descripcion: 'Hasta 3 cuotas',
+      id_tipo: 1481,
+      id_pasarela: 1240,
+      admite_cuotas: true,
+      logoUrl: '/api/uploads/tic_forma_pago/mp.png',
+      contado: { total: 2200 },
+      cuotas: [
+        { id: 101, cantidad: 1, variacion: 0, total: 2200, monto_cuota: 2200 },
+        { id: 102, cantidad: 3, variacion: 220, total: 2420, monto_cuota: 806.67 },
+      ],
+    },
+  ],
+  formas_envio: [
+    { id: 9, nombre: 'Retiro en boletería', detalle: null, datos_adicionales: false, monto: 0 },
+  ],
+  promociones: [],
+  ...extra,
+});
+
+describe('CheckoutComponent', () => {
+  let fixture: ComponentFixture<CheckoutComponent>;
+  let router: Router;
+  const compra = { detalle: vi.fn(), cancelar: vi.fn() };
+  const checkout = { opciones: vi.fn(), completar: vi.fn(), pagar: vi.fn() };
+  const analytics = { iniciarCheckout: vi.fn() };
+  const messages = { add: vi.fn() };
+  const auth = {
+    usuario: signal({
+      uuid: 'u-1',
+      email: 'ana@tickets.local',
+      nombre: 'Ana',
+      apellido: 'Pérez',
+      documento: '30111222',
+      celular: null,
+      perfilCompleto: true,
+      emailVerificado: true,
+    }),
+    mensajeError: (_e: unknown, porDefecto: string) => porDefecto,
+  };
+
+  const montar = async (v = venta(), o = opciones()) => {
+    compra.detalle.mockReturnValue(of(ok(v)));
+    checkout.opciones.mockReturnValue(of(ok(o)));
+    fixture = TestBed.createComponent(CheckoutComponent);
+    fixture.componentRef.setInput('uuid', 'v-1');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await TestBed.configureTestingModule({
+      imports: [CheckoutComponent],
+      providers: [
+        provideRouter([]),
+        providePrimeNG(),
+        ConfirmationService,
+        { provide: LOCALE_ID, useValue: 'es-AR' },
+        { provide: CompraService, useValue: compra },
+        { provide: CheckoutService, useValue: checkout },
+        { provide: AnalyticsService, useValue: analytics },
+        { provide: MessageService, useValue: messages },
+        { provide: AuthService, useValue: auth },
+      ],
+    }).compileComponents();
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+  });
+
+  it('carga la venta y las opciones, precarga al comprador y avisa a Analytics', async () => {
+    const el = await montar();
+    expect(el.querySelector('h1')?.textContent).toContain('Completá tu compra');
+    expect((el.querySelector('#c-nombre') as HTMLInputElement).value).toBe('Ana');
+    expect((el.querySelector('#c-documento') as HTMLInputElement).value).toBe('30111222');
+    expect(el.querySelectorAll('[data-test="formas-pago"] .opcion').length).toBe(2);
+    expect(el.querySelector('[data-test="total"]')?.textContent).toContain('2.200');
+    expect(analytics.iniciarCheckout).toHaveBeenCalledWith('v-1');
+  });
+
+  it('si la venta no está en Creada ni Rechazada manda al estado de la compra', async () => {
+    await montar(venta({ id_estado: VENTA_ESTADOS.FINALIZADA }));
+    expect(router.navigate).toHaveBeenCalledWith(['/compra', 'v-1', 'retorno'], {
+      replaceUrl: true,
+    });
+    expect(checkout.opciones).not.toHaveBeenCalled();
+  });
+
+  it('al elegir una forma de pago con cuotas las muestra con el monto por cuota y guarda', async () => {
+    const el = await montar();
+    checkout.completar.mockReturnValue(of(ok(venta({ monto_final: 2200 }))));
+    const radios = el.querySelectorAll<HTMLInputElement>('input[name="forma_pago"]');
+    radios[1].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const cuotas = el.querySelectorAll('[data-test="cuotas"] .cuota');
+    expect(cuotas.length).toBe(2);
+    expect(cuotas[1].textContent).toContain('3 cuotas de');
+    expect(cuotas[1].textContent).toContain('806,67');
+    expect(checkout.completar).toHaveBeenCalledWith(
+      'v-1',
+      expect.objectContaining({ id_forma_pago: 4, id_cuota: 101 }),
+    );
+    // al elegir las 3 cuotas el total pasa a ser el de la cuota
+    checkout.completar.mockReturnValue(of(ok(venta({ monto_forma_pago: 220, monto_final: 2420 }))));
+    el.querySelectorAll<HTMLInputElement>('input[name="cuota"]')[1].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(checkout.completar).toHaveBeenLastCalledWith(
+      'v-1',
+      expect.objectContaining({ id_forma_pago: 4, id_cuota: 102 }),
+    );
+    expect(el.querySelector('[data-test="total"]')?.textContent).toContain('2.420');
+  });
+
+  it('aplica un cupón mandándolo a completar y muestra el error si no existe', async () => {
+    const el = await montar();
+    const input = el.querySelector<HTMLInputElement>('#cupon')!;
+    input.value = 'promo10';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    checkout.completar.mockReturnValue(of(error('El cupón no existe', 'CUPON_INEXISTENTE')));
+    (el.querySelector('[data-test="cupon"] p-button button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(checkout.completar).toHaveBeenCalledWith(
+      'v-1',
+      expect.objectContaining({ codigo_cupon: 'PROMO10', id_promocion: null }),
+    );
+    expect(el.querySelector('[data-test="error-cupon"]')?.textContent).toContain('no existe');
+
+    checkout.completar.mockReturnValue(
+      of(
+        ok(
+          venta({
+            monto_promocion: -220,
+            monto_final: 1980,
+            cupon: { id: 1, codigo: 'PROMO10' },
+            promocion: { id: 21, nombre: '10% off' },
+          }),
+        ),
+      ),
+    );
+    (el.querySelector('[data-test="cupon"] p-button button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-test="cupon"]')?.textContent).toContain('PROMO10');
+    expect(el.querySelector('[data-test="total"]')?.textContent).toContain('1.980');
+    expect(messages.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success' }));
+  });
+
+  it('no paga sin forma de pago ni sin aceptar el reglamento cuando es obligatorio', async () => {
+    const el = await montar(
+      venta(),
+      opciones({ funcion: { ...opciones().funcion, reglamento_acepta: true } }),
+    );
+    const pagar = el.querySelector('[data-test="pagar"] button') as HTMLButtonElement;
+    pagar.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-test="error-pago"]')?.textContent).toContain('forma de pago');
+
+    checkout.completar.mockReturnValue(of(ok(venta())));
+    el.querySelectorAll<HTMLInputElement>('input[name="forma_pago"]')[0].click();
+    await fixture.whenStable();
+    pagar.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-test="error-pago"]')?.textContent).toContain('reglamento');
+    expect(checkout.pagar).not.toHaveBeenCalled();
+  });
+
+  it('paga: guarda todo, pide el pago y manda a la pasarela si hay url', async () => {
+    const el = await montar();
+    checkout.completar.mockReturnValue(of(ok(venta())));
+    checkout.pagar.mockReturnValue(
+      of(
+        ok({
+          pago: { uuid: 'p-1', id_estado: 1500, monto: 2200 },
+          venta: { uuid: 'v-1', id_estado: VENTA_ESTADOS.PROCESO_PAGO, monto_final: 2200 },
+          url_checkout: 'https://mp.test/checkout/abc',
+        }),
+      ),
+    );
+    const irA = vi
+      .spyOn(fixture.componentInstance as unknown as { irA: (u: string) => void }, 'irA')
+      .mockImplementation(() => undefined);
+    el.querySelectorAll<HTMLInputElement>('input[name="forma_pago"]')[1].click();
+    await fixture.whenStable();
+    (el.querySelector('[data-test="pagar"] button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(checkout.completar).toHaveBeenLastCalledWith(
+      'v-1',
+      expect.objectContaining({
+        id_forma_pago: 4,
+        comprador: expect.objectContaining({ documento: '30111222', email: 'ana@tickets.local' }),
+      }),
+    );
+    expect(checkout.pagar).toHaveBeenCalledWith('v-1', { id_forma_pago: 4, id_cuota: 101 });
+    expect(irA).toHaveBeenCalledWith('https://mp.test/checkout/abc');
+  });
+
+  it('sin pasarela (pago manual) va al estado de la compra', async () => {
+    const el = await montar();
+    checkout.completar.mockReturnValue(of(ok(venta())));
+    checkout.pagar.mockReturnValue(
+      of(
+        ok({
+          pago: null,
+          venta: { uuid: 'v-1', id_estado: VENTA_ESTADOS.PENDIENTE_PAGO, monto_final: 2200 },
+          url_checkout: null,
+        }),
+      ),
+    );
+    el.querySelectorAll<HTMLInputElement>('input[name="forma_pago"]')[0].click();
+    await fixture.whenStable();
+    (el.querySelector('[data-test="pagar"] button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(router.navigate).toHaveBeenCalledWith(['/compra', 'v-1', 'retorno']);
+  });
+
+  it('con carga de datos arma un formulario por entrada y lo manda en datos_entradas', async () => {
+    const el = await montar(
+      venta(),
+      opciones({
+        funcion: { ...opciones().funcion, carga_datos: true },
+        campos_entrada: ['nombre', 'documento'],
+      }),
+    );
+    const grupos = el.querySelectorAll('[data-test="datos-entradas"] fieldset');
+    expect(grupos.length).toBe(2);
+    expect(grupos[0].querySelectorAll('input').length).toBe(2);
+    for (const [i, nombre] of ['Ana', 'Luis'].entries()) {
+      const n = el.querySelector<HTMLInputElement>(`#e-${i}-nombre`)!;
+      n.value = nombre;
+      n.dispatchEvent(new Event('input'));
+      const d = el.querySelector<HTMLInputElement>(`#e-${i}-documento`)!;
+      d.value = `1000${i}`;
+      d.dispatchEvent(new Event('input'));
+    }
+    checkout.completar.mockReturnValue(of(ok(venta())));
+    el.querySelectorAll<HTMLInputElement>('input[name="forma_pago"]')[0].click();
+    await fixture.whenStable();
+    expect(checkout.completar).toHaveBeenCalledWith(
+      'v-1',
+      expect.objectContaining({
+        datos_entradas: [
+          { uuid_venta_ubicacion: 'vu-1', nombre: 'Ana', documento: '10000' },
+          { uuid_venta_ubicacion: 'vu-2', nombre: 'Luis', documento: '10001' },
+        ],
+      }),
+    );
+  });
+});
