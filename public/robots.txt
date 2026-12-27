@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /compra/
+Disallow: /mi-perfil
+Disallow: /sesion/
+
+# El sitemap lo genera la API con los eventos activos (GET /api/publico/sitemap.xml).
+Sitemap: /api/publico/sitemap.xml

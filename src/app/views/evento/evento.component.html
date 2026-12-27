@@ -1,0 +1,284 @@
+@if (evento(); as ev) {
+  <article class="evento">
+    <div class="evento__portada">
+      <img
+        [src]="imagenPrincipal()"
+        [alt]="ev.nombre"
+        class="evento__portada-imagen"
+        (error)="alFallar($event)"
+      />
+      <div class="evento__portada-velo">
+        <div class="contenido">
+          @if (ev.categoria) {
+            <p-tag [value]="ev.categoria" severity="contrast" class="evento__categoria" />
+          }
+          <h1 class="evento__nombre">{{ ev.nombre }}</h1>
+          @if (lugar(); as l) {
+            <p class="evento__lugar-linea">
+              <i class="pi pi-map-marker" aria-hidden="true"></i>
+              {{ lugarLinea() }}
+            </p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="contenido evento__cuerpo">
+      <div class="evento__principal">
+        <section class="caja" aria-labelledby="titulo-funciones">
+          <header class="caja__encabezado">
+            <i class="pi pi-calendar" aria-hidden="true"></i>
+            <h2 id="titulo-funciones" class="caja__titulo">
+              Funciones disponibles
+              @if (funciones().length > 1) {
+                <span class="caja__contador">{{ funciones().length }}</span>
+              }
+            </h2>
+          </header>
+          @if (funciones().length) {
+            @if (funciones().length > 1) {
+              <p class="caja__ayuda">Elegí la función a la que querés asistir.</p>
+            }
+            <ul class="funciones" role="list">
+              @for (f of funciones(); track f.uuid) {
+                <li>
+                  <button
+                    type="button"
+                    class="funcion"
+                    [class.funcion--elegida]="f.uuid === uuidElegido()"
+                    [attr.aria-pressed]="f.uuid === uuidElegido()"
+                    (click)="elegir(f)"
+                  >
+                    <span class="funcion__fecha">
+                      <span class="funcion__dia">{{ f.fecha_desde | date: 'd' : '-0300' }}</span>
+                      <span class="funcion__mes">{{ f.fecha_desde | date: 'MMM' : '-0300' }}</span>
+                    </span>
+                    <span class="funcion__detalle">
+                      <strong>{{ f.fecha_desde | date: "EEEE d 'de' MMMM" : '-0300' }}</strong>
+                      <span>{{ hora(f) }} hs</span>
+                      @if (f.lugar) {
+                        <small>{{ lugarFuncion(f) }}</small>
+                      }
+                    </span>
+                    <i
+                      class="funcion__check"
+                      [class]="
+                        f.uuid === uuidElegido() ? 'pi pi-check-circle' : 'pi pi-chevron-right'
+                      "
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                </li>
+              }
+            </ul>
+            <div class="comprar">
+              @if (funcion(); as f) {
+                <p class="comprar__resumen">
+                  {{ f.fecha_desde | date: "EEEE d 'de' MMMM" : '-0300' }}, {{ hora(f) }} hs
+                  @if (f.cantidad_max > 0) {
+                    <small>Hasta {{ f.cantidad_max }} entradas por compra</small>
+                  }
+                </p>
+              }
+              <p-button
+                [label]="vendeBonos() ? 'Comprá tus bonos' : 'Comprá tus entradas'"
+                icon="pi pi-ticket"
+                size="large"
+                styleClass="w-full"
+                (onClick)="comprar()"
+              />
+            </div>
+          } @else {
+            <div class="caja__vacio" role="status">
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
+              <p>Este evento no tiene funciones con venta abierta por el momento.</p>
+            </div>
+          }
+        </section>
+
+        @if (ev.descripcion) {
+          <section class="caja" aria-labelledby="titulo-descripcion">
+            <header class="caja__encabezado">
+              <i class="pi pi-align-left" aria-hidden="true"></i>
+              <h2 id="titulo-descripcion" class="caja__titulo">Sobre el evento</h2>
+            </header>
+            <div class="descripcion" [innerHTML]="ev.descripcion"></div>
+          </section>
+        }
+
+        @if (galeria().length) {
+          <section class="caja" aria-labelledby="titulo-galeria">
+            <header class="caja__encabezado">
+              <i class="pi pi-images" aria-hidden="true"></i>
+              <h2 id="titulo-galeria" class="caja__titulo">Galería</h2>
+            </header>
+            <div class="galeria">
+              @for (imagen of galeria(); track imagen; let i = $index) {
+                <p-image
+                  [src]="imagen"
+                  [alt]="ev.nombre + ' - imagen ' + (i + 1)"
+                  [preview]="true"
+                  imageClass="galeria__imagen"
+                  (onImageError)="ocultarDeGaleria(imagen)"
+                />
+              }
+            </div>
+          </section>
+        }
+
+        @if (video(); as v) {
+          <section class="caja" aria-labelledby="titulo-video">
+            <header class="caja__encabezado">
+              <i class="pi pi-video" aria-hidden="true"></i>
+              <h2 id="titulo-video" class="caja__titulo">Video</h2>
+            </header>
+            <div class="video">
+              <iframe
+                [src]="v"
+                [title]="'Video de ' + ev.nombre"
+                allowfullscreen
+                loading="lazy"
+              ></iframe>
+            </div>
+          </section>
+        }
+
+        @if (ev.tyc || basesUrl()) {
+          <section class="caja" aria-labelledby="titulo-condiciones">
+            <header class="caja__encabezado">
+              <i class="pi pi-file" aria-hidden="true"></i>
+              <h2 id="titulo-condiciones" class="caja__titulo">Condiciones</h2>
+            </header>
+            @if (basesUrl(); as bases) {
+              <p>
+                <a [href]="bases" target="_blank" rel="noopener noreferrer" class="enlace">
+                  <i class="pi pi-external-link" aria-hidden="true"></i> Bases y condiciones
+                </a>
+              </p>
+            }
+            @if (ev.tyc) {
+              <p-accordion>
+                <p-accordion-panel value="tyc">
+                  <p-accordion-header>Términos y condiciones de la compra</p-accordion-header>
+                  <p-accordion-content>
+                    <p class="tyc">{{ ev.tyc }}</p>
+                  </p-accordion-content>
+                </p-accordion-panel>
+              </p-accordion>
+            }
+          </section>
+        }
+      </div>
+
+      <aside class="evento__lateral">
+        <div class="caja caja--sin-padding">
+          <img
+            [src]="imagenHome()"
+            [alt]="ev.nombre"
+            class="lateral__imagen"
+            (error)="alFallar($event)"
+          />
+          <div class="caja__interior">
+            @if (lugar(); as l) {
+              <div class="dato">
+                <i class="pi pi-building" aria-hidden="true"></i>
+                <div>
+                  <small>Lugar</small>
+                  <strong>{{ l.nombre }}</strong>
+                  @if (l.direccion || l.localidad) {
+                    <span>{{ lugarDireccion() }}</span>
+                  }
+                  @if (mapaUrl(); as mapa) {
+                    <a [href]="mapa" target="_blank" rel="noopener noreferrer" class="enlace">
+                      <i class="pi pi-map" aria-hidden="true"></i> Cómo llegar
+                    </a>
+                  }
+                </div>
+              </div>
+            }
+            @if (ev.productor) {
+              <div class="dato">
+                <i class="pi pi-briefcase" aria-hidden="true"></i>
+                <div>
+                  <small>Organiza</small>
+                  <strong>{{ ev.productor }}</strong>
+                </div>
+              </div>
+            }
+            @if (redes().length) {
+              <div class="dato">
+                <i class="pi pi-link" aria-hidden="true"></i>
+                <div>
+                  <small>Enlaces oficiales</small>
+                  <div class="redes">
+                    @for (red of redes(); track red.clave) {
+                      <a
+                        [href]="red.url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="redes__enlace"
+                        [title]="red.titulo"
+                        [attr.aria-label]="red.titulo"
+                      >
+                        <i [class]="red.icono" aria-hidden="true"></i>
+                      </a>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="caja caja--info">
+          <h3 class="caja__subtitulo">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i> Información importante
+          </h3>
+          <ul class="lista">
+            <li><strong>Todas las entradas y bonos son digitales.</strong></li>
+            <li>
+              Llegan por correo a tu cuenta y quedan en
+              <a routerLink="/mi-perfil/compras" class="enlace">Mis compras</a>.
+            </li>
+            <li>Revisá la casilla de correo no deseado si no lo encontrás.</li>
+          </ul>
+        </div>
+
+        <div class="caja caja--info">
+          <h3 class="caja__subtitulo">
+            <i class="pi pi-credit-card" aria-hidden="true"></i> Medios de pago
+          </h3>
+          <div class="pagos">
+            <img src="assets/images/logo-mercado-pago.png" alt="Mercado Pago" />
+            <span>PagoTIC</span>
+            <img src="assets/images/logo_bpn.svg" alt="BPN Pagos" />
+            <img src="assets/images/Logo_Nave.jpg" alt="Nave" />
+          </div>
+          <small class="caja__nota"
+            >Según el evento, puede estar disponible alguna de estas plataformas.</small
+          >
+        </div>
+
+        <div class="caja caja--info">
+          <h3 class="caja__subtitulo">
+            <i class="pi pi-question-circle" aria-hidden="true"></i> Consultas
+          </h3>
+          <p class="caja__texto">
+            Escribinos desde el
+            <a routerLink="/contacto" class="enlace">formulario de contacto</a> o a
+            <a [href]="'mailto:' + brand.emailContacto()" class="enlace">{{
+              brand.emailContacto()
+            }}</a>.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </article>
+} @else {
+  <div class="contenido" aria-busy="true">
+    <p-skeleton height="14rem" borderRadius="0.75rem" />
+    <p-skeleton width="60%" height="2rem" styleClass="mt-3" />
+    <p-skeleton width="40%" styleClass="mt-2" />
+    <p-skeleton height="8rem" styleClass="mt-3" />
+  </div>
+}

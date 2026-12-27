@@ -3,5 +3,7 @@
   "nombreCorto": "Canela Tickets",
   "logo": null,
   "emailContacto": "info@canelatickets.com.ar",
+  "recaptchaSiteKey": "",
+  "googleAnalytics": "",
   "features": {}
 }

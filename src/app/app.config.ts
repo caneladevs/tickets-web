@@ -18,7 +18,10 @@ import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 import { PRIMENG_ES } from './core/locale/primeng-es';
 import { AppPreset } from './core/theme/preset';
+import { authInterceptor } from './interceptors/auth.interceptor';
 import { loaderInterceptor } from './interceptors/loader.interceptor';
+import { AuthService } from './shared/services/auth.service';
+import { AnalyticsService } from './shared/services/analytics.service';
 import { BrandService } from './shared/services/brand.service';
 
 registerLocaleData(localeEsAr);
@@ -27,7 +30,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     { provide: LOCALE_ID, useValue: 'es-AR' },
-    provideHttpClient(withFetch(), withInterceptors([loaderInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([loaderInterceptor, authInterceptor])),
     provideRouter(
       routes,
       withComponentInputBinding(),
@@ -50,11 +53,13 @@ export const appConfig: ApplicationConfig = {
     // por eso se lee con una factory (se evalúa en la primera inyección, después del initializer).
     importProvidersFrom(RecaptchaV3Module),
     { provide: RECAPTCHA_V3_SITE_KEY, useFactory: () => environment.recaptchaSiteKey },
-    // Antes de la primera navegación: marca y configuración de la instalación.
-    // TODO F7: restaurar la sesión (AuthService) después de cargar la marca.
+    // Antes de la primera navegación: marca y configuración de la instalación, y después la
+    // sesión del comprador desde la cookie (`auth/check-session`), así los guards ya saben.
     provideAppInitializer(async () => {
       const brand = inject(BrandService);
+      const auth = inject(AuthService);
       await brand.cargar();
+      await auth.restaurarSesion();
     }),
   ],
 };

@@ -1,17 +1,206 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
+import { Router, RouterLink } from '@angular/router';
+import { AccordionModule } from 'primeng/accordion';
+import { ButtonModule } from 'primeng/button';
+import { ImageModule } from 'primeng/image';
+import { SkeletonModule } from 'primeng/skeleton';
+import { TagModule } from 'primeng/tag';
+import { alFallarImagen, urlImagen } from '../../shared/helpers/imagenes';
+import { EventoPublico, FuncionPublica } from '../../shared/models/publico.model';
+import { BrandService } from '../../shared/services/brand.service';
+import { PublicoService } from '../../shared/services/publico.service';
 
-/** Placeholder de F0. Ficha del evento (F7): recibe `enlace` por `withComponentInputBinding`. */
+/** Red social o enlace del evento, con su ícono. */
+interface EnlaceRed {
+  clave: string;
+  url: string;
+  icono: string;
+  titulo: string;
+}
+
+const ICONOS_REDES: Record<string, { icono: string; titulo: string }> = {
+  facebook: { icono: 'pi pi-facebook', titulo: 'Facebook' },
+  instagram: { icono: 'pi pi-instagram', titulo: 'Instagram' },
+  twitter: { icono: 'pi pi-twitter', titulo: 'X (Twitter)' },
+  tiktok: { icono: 'pi pi-video', titulo: 'TikTok' },
+  youtube: { icono: 'pi pi-youtube', titulo: 'YouTube' },
+  web: { icono: 'pi pi-globe', titulo: 'Sitio web' },
+};
+
+/**
+ * Ficha pública del evento por `enlace`: encabezado, funciones con fecha, lugar y disponibilidad,
+ * descripción, galería, video, redes y condiciones. "Comprar" lleva a la selección de sección de la
+ * función elegida (`/compra/:uuidFuncion/ubicaciones`).
+ */
 @Component({
   selector: 'app-evento',
-  template: `
-    <section class="contenido">
-      <h1>Evento</h1>
-      <p>Enlace: {{ enlace() }}</p>
-      <p>Pantalla en construcción.</p>
-    </section>
-  `,
+  imports: [
+    RouterLink,
+    DatePipe,
+    ButtonModule,
+    TagModule,
+    SkeletonModule,
+    AccordionModule,
+    ImageModule,
+  ],
+  templateUrl: './evento.component.html',
+  styleUrl: './evento.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventoComponent {
+  /** Slug del evento (`withComponentInputBinding`). */
   readonly enlace = input.required<string>();
+
+  protected readonly brand = inject(BrandService);
+  private readonly publico = inject(PublicoService);
+  private readonly router = inject(Router);
+  private readonly title = inject(Title);
+  private readonly sanitizer = inject(DomSanitizer);
+
+  protected readonly evento = signal<EventoPublico | null>(null);
+  protected readonly cargando = signal(true);
+  /** uuid de la función elegida; por defecto la primera. */
+  protected readonly funcionElegida = signal<string | null>(null);
+
+  protected readonly funciones = computed(() => this.evento()?.funciones ?? []);
+  protected readonly funcion = computed<FuncionPublica | null>(
+    () =>
+      this.funciones().find((f) => f.uuid === this.funcionElegida()) ?? this.funciones()[0] ?? null,
+  );
+  protected readonly uuidElegido = computed(() => this.funcion()?.uuid ?? null);
+  protected readonly imagenPrincipal = computed(() => {
+    const im = this.evento()?.imagenes ?? {};
+    return urlImagen(im['encabezado']?.[0] ?? im['home']?.[0] ?? im['slider']?.[0] ?? null);
+  });
+  protected readonly imagenHome = computed(() => {
+    const im = this.evento()?.imagenes ?? {};
+    return urlImagen(im['home']?.[0] ?? im['encabezado']?.[0] ?? null);
+  });
+  /** Imágenes de la galería que no pudieron cargarse: se ocultan en vez de mostrar el ícono roto. */
+  private readonly galeriaFallidas = signal<ReadonlySet<string>>(new Set());
+  protected readonly galeria = computed(() =>
+    (this.evento()?.imagenes['galeria'] ?? [])
+      .map((ruta) => urlImagen(ruta))
+      .filter((url) => !this.galeriaFallidas().has(url)),
+  );
+  protected readonly redes = computed<EnlaceRed[]>(() =>
+    Object.entries(this.evento()?.redes ?? {})
+      .filter((par): par is [string, string] => !!par[1] && par[1] !== 'null')
+      .map(([clave, url]) => ({
+        clave,
+        url,
+        icono: ICONOS_REDES[clave]?.icono ?? 'pi pi-link',
+        titulo: ICONOS_REDES[clave]?.titulo ?? clave,
+      })),
+  );
+  protected readonly video = computed<SafeResourceUrl | null>(() => {
+    const url = urlEmbebible(this.evento()?.video_url);
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+  });
+  protected readonly basesUrl = computed(() => limpiar(this.evento()?.bases_url));
+  /** Alguna función vende bonos (pide datos por entrada). */
+  protected readonly vendeBonos = computed(() => this.funciones().some((f) => f.carga_datos));
+  protected readonly lugar = computed(() => this.funcion()?.lugar ?? null);
+  /** "Lugar, localidad" para la portada. */
+  protected readonly lugarLinea = computed(() => {
+    const l = this.lugar();
+    return l ? [l.nombre, l.localidad].filter(Boolean).join(', ') : '';
+  });
+  /** "Dirección, localidad" del lugar de la función elegida. */
+  protected readonly lugarDireccion = computed(() => {
+    const l = this.lugar();
+    return l ? [l.direccion, l.localidad].filter(Boolean).join(', ') : '';
+  });
+  /** "Lugar, dirección" de una función. */
+  protected lugarFuncion(f: FuncionPublica): string {
+    return f.lugar ? [f.lugar.nombre, f.lugar.direccion].filter(Boolean).join(', ') : '';
+  }
+  protected readonly mapaUrl = computed(() => {
+    const l = this.lugar();
+    if (!l) return null;
+    const consulta =
+      l.lat && l.lng
+        ? `${l.lat},${l.lng}`
+        : [l.nombre, l.direccion, l.localidad].filter(Boolean).join(', ');
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}`;
+  });
+
+  constructor() {
+    effect(() => {
+      const enlace = this.enlace();
+      this.cargar(enlace);
+    });
+  }
+
+  protected elegir(funcion: FuncionPublica): void {
+    this.funcionElegida.set(funcion.uuid);
+  }
+
+  /** Va a la selección de sección y ubicaciones de la función elegida (TIC-58). */
+  protected comprar(funcion: FuncionPublica | null = this.funcion()): void {
+    if (!funcion) return;
+    void this.router.navigate(['/compra', funcion.uuid, 'ubicaciones']);
+  }
+
+  protected alFallar(evento: Event): void {
+    alFallarImagen(evento);
+  }
+
+  protected ocultarDeGaleria(url: string): void {
+    this.galeriaFallidas.update((s) => new Set([...s, url]));
+  }
+
+  /** `dd/MM/yyyy HH:mm` de la API a sus dos partes. */
+  protected hora(funcion: FuncionPublica): string {
+    return funcion.fechaString.split(' ')[1] ?? '';
+  }
+
+  private cargar(enlace: string): void {
+    this.cargando.set(true);
+    this.evento.set(null);
+    this.publico.evento(enlace).subscribe({
+      next: (res) => {
+        if (res.status !== 'success' || !res.records) {
+          void this.router.navigate(['/error']);
+          return;
+        }
+        const evento = res.records;
+        this.evento.set(evento);
+        this.funcionElegida.set(evento.funciones[0]?.uuid ?? null);
+        this.title.setTitle(`${evento.nombre} | ${this.brand.nombre()}`);
+        // TIC-64: SeoService.evento(evento) (Open Graph y Twitter card con la imagen de encabezado).
+        this.cargando.set(false);
+      },
+      error: () => void this.router.navigate(['/error']),
+    });
+  }
+}
+
+/** Algunos eventos viejos guardaron el texto 'null' en vez de vacío. */
+function limpiar(valor: string | null | undefined): string | null {
+  const v = valor?.trim();
+  return v && v !== 'null' ? v : null;
+}
+
+/** URL de YouTube o Vimeo en su forma embebible; cualquier otra se usa tal cual. */
+export function urlEmbebible(valor: string | null | undefined): string | null {
+  const url = limpiar(valor);
+  if (!url) return null;
+  const youtube = url.match(
+    /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/,
+  );
+  if (youtube) return `https://www.youtube.com/embed/${youtube[1]}`;
+  const vimeo = url.match(/vimeo\.com\/(\d+)/);
+  if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`;
+  return /^https?:\/\//.test(url) ? url : null;
 }

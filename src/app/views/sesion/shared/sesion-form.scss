@@ -1,0 +1,90 @@
+/* Tarjeta compartida por /sesion/* (login, registro, recuperar). Mobile first. */
+:host {
+  display: block;
+}
+
+.sesion {
+  width: min(100%, 26rem);
+  margin: 0 auto;
+  padding: 1.5rem 0 2rem;
+  display: grid;
+  gap: 1.5rem;
+
+  header {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  header p,
+  footer {
+    margin: 0;
+    color: var(--p-text-muted-color);
+  }
+
+  form {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .field {
+    margin-bottom: 0;
+  }
+
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+}
+
+.sesion__fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.9375rem;
+}
+
+.sesion__link {
+  color: var(--p-primary-color);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sesion__separador {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--p-text-muted-color);
+  font-size: 0.875rem;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--p-content-border-color);
+  }
+}
+
+.sesion__google {
+  display: flex;
+  justify-content: center;
+  min-height: 2.75rem;
+}
+
+.sesion__codigo {
+  letter-spacing: 0.4em;
+  font-size: 1.5rem;
+  text-align: center;
+}

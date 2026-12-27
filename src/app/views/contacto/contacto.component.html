@@ -1,0 +1,117 @@
+<section class="contenido contacto">
+  <header class="contacto__encabezado">
+    <h1>Contacto</h1>
+    <p class="contacto__intro">
+      ¿Tenés una consulta sobre un evento, tus entradas o una compra? Escribinos y te respondemos a
+      la brevedad. También podés escribir a
+      <a [href]="'mailto:' + brand.emailContacto()">{{ brand.emailContacto() }}</a>.
+    </p>
+  </header>
+
+  @if (enviado()) {
+    <p-message severity="success" icon="pi pi-check-circle" role="status" styleClass="w-full">
+      Tu mensaje fue enviado. Gracias por escribirnos.
+    </p-message>
+    <p-button
+      label="Enviar otro mensaje"
+      [outlined]="true"
+      styleClass="mt-3"
+      (onClick)="otroMensaje()"
+    />
+  } @else {
+    <form class="contacto__form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+      <div class="field required">
+        <label for="contacto_nombre">Nombre</label>
+        <input
+          pInputText
+          id="contacto_nombre"
+          formControlName="nombre"
+          autocomplete="name"
+          maxlength="150"
+          [attr.aria-invalid]="invalido('nombre')"
+        />
+        @if (invalido('nombre')) {
+          <small class="p-error">Ingresá tu nombre.</small>
+        }
+      </div>
+
+      <div class="field required">
+        <label for="contacto_email">Email</label>
+        <input
+          pInputText
+          id="contacto_email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          inputmode="email"
+          maxlength="255"
+          [attr.aria-invalid]="invalido('email')"
+        />
+        @if (invalido('email')) {
+          <small class="p-error">Ingresá un email válido.</small>
+        }
+      </div>
+
+      <div class="field">
+        <label for="contacto_telefono">Teléfono</label>
+        <input
+          pInputText
+          id="contacto_telefono"
+          type="tel"
+          formControlName="telefono"
+          autocomplete="tel"
+          inputmode="tel"
+          maxlength="50"
+        />
+      </div>
+
+      <div class="field">
+        <label for="contacto_asunto">Asunto</label>
+        <input pInputText id="contacto_asunto" formControlName="asunto" maxlength="200" />
+      </div>
+
+      <div class="field required">
+        <label for="contacto_mensaje">Mensaje</label>
+        <textarea
+          pTextarea
+          id="contacto_mensaje"
+          formControlName="mensaje"
+          rows="6"
+          maxlength="5000"
+          [autoResize]="true"
+          [attr.aria-invalid]="invalido('mensaje')"
+        ></textarea>
+        @if (invalido('mensaje')) {
+          <small class="p-error">Contanos tu consulta.</small>
+        }
+      </div>
+
+      @if (error(); as mensaje) {
+        <p-message severity="error" icon="pi pi-times-circle" role="alert" styleClass="w-full">
+          {{ mensaje }}
+        </p-message>
+      }
+
+      <p-button
+        type="submit"
+        label="Enviar mensaje"
+        icon="pi pi-send"
+        styleClass="w-full md:w-auto"
+        [loading]="enviando()"
+        [disabled]="enviando()"
+      />
+
+      <p class="contacto__legal">
+        Este sitio está protegido por reCAPTCHA y aplican la
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer"
+          >política de privacidad</a
+        >
+        y los
+        <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer"
+          >términos del servicio</a
+        >
+        de Google.
+      </p>
+    </form>
+  }
+</section>

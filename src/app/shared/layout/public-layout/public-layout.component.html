@@ -1,27 +1,117 @@
 <div class="layout">
   <header class="navbar">
     <div class="contenido navbar__fila">
-      <a routerLink="/home" class="navbar__marca">
+      <a routerLink="/home" class="navbar__marca" aria-label="Ir al inicio">
         @if (brand.logo(); as logo) {
           <img [src]="logo" [alt]="brand.nombre()" class="navbar__logo" />
         } @else {
           <span class="navbar__nombre">{{ brand.nombre() }}</span>
         }
       </a>
+
       <nav class="navbar__enlaces" aria-label="Principal">
         @for (enlace of enlaces; track enlace.ruta) {
           <a
             [routerLink]="enlace.ruta"
             routerLinkActive="activo"
-            class="navbar__enlace hidden md:inline-flex"
+            class="navbar__enlace navbar__solo-escritorio"
           >
             {{ enlace.label }}
           </a>
         }
-        <p-button label="Ingresar" [outlined]="true" [rounded]="true" routerLink="/sesion/login" />
+
+        @if (auth.logueado()) {
+          <div class="navbar__solo-escritorio">
+            <p-menu #menuUsuarioRef [model]="menuUsuario" [popup]="true" appendTo="body" />
+            <button
+              type="button"
+              class="navbar__usuario"
+              (click)="menuUsuarioRef.toggle($event)"
+              aria-haspopup="menu"
+              [attr.aria-label]="'Menú de ' + nombreUsuario()"
+            >
+              <p-avatar [label]="iniciales()" shape="circle" size="normal" />
+              <span class="navbar__usuario-nombre">{{ nombreUsuario() }}</span>
+              <i class="pi pi-angle-down" aria-hidden="true"></i>
+            </button>
+          </div>
+        } @else {
+          <p-button
+            label="Ingresar"
+            icon="pi pi-user"
+            [outlined]="true"
+            [rounded]="true"
+            size="small"
+            routerLink="/sesion/login"
+            styleClass="navbar__ingresar"
+          />
+        }
+
+        <p-button
+          icon="pi pi-bars"
+          [text]="true"
+          [rounded]="true"
+          styleClass="navbar__hamburguesa"
+          ariaLabel="Abrir menú"
+          (onClick)="abrirMenu()"
+        />
       </nav>
     </div>
   </header>
+
+  <p-drawer
+    [visible]="menuAbierto()"
+    (visibleChange)="$event ? abrirMenu() : cerrarMenu()"
+    position="right"
+    [header]="brand.nombre()"
+    styleClass="menu-lateral"
+  >
+    <nav class="menu-lateral__lista" aria-label="Menú">
+      @if (auth.logueado()) {
+        <div class="menu-lateral__usuario">
+          <p-avatar [label]="iniciales()" shape="circle" size="large" />
+          <div>
+            <strong>{{ nombreUsuario() }}</strong>
+            <small>{{ auth.usuario()?.email }}</small>
+          </div>
+        </div>
+      }
+      @for (enlace of enlaces; track enlace.ruta) {
+        <a
+          [routerLink]="enlace.ruta"
+          routerLinkActive="activo"
+          class="menu-lateral__enlace"
+          (click)="cerrarMenu()"
+        >
+          <i [class]="enlace.icono" aria-hidden="true"></i>
+          {{ enlace.label }}
+        </a>
+      }
+      @if (auth.logueado()) {
+        <a routerLink="/mi-perfil" class="menu-lateral__enlace" (click)="cerrarMenu()">
+          <i class="pi pi-user" aria-hidden="true"></i>
+          Mi perfil
+        </a>
+        <a routerLink="/mi-perfil/compras" class="menu-lateral__enlace" (click)="cerrarMenu()">
+          <i class="pi pi-ticket" aria-hidden="true"></i>
+          Mis compras
+        </a>
+        <button type="button" class="menu-lateral__enlace menu-lateral__salir" (click)="salir()">
+          <i class="pi pi-sign-out" aria-hidden="true"></i>
+          Salir
+        </button>
+      } @else {
+        <a routerLink="/sesion/login" class="menu-lateral__enlace" (click)="cerrarMenu()">
+          <i class="pi pi-sign-in" aria-hidden="true"></i>
+          Ingresar
+        </a>
+        <a routerLink="/sesion/registro" class="menu-lateral__enlace" (click)="cerrarMenu()">
+          <i class="pi pi-user-plus" aria-hidden="true"></i>
+          Registrate
+        </a>
+      }
+    </nav>
+  </p-drawer>
 
   <main class="layout__main">
     <router-outlet />
@@ -30,7 +120,7 @@
   <footer class="footer">
     <div class="contenido footer__grid">
       <div>
-        <strong>{{ brand.nombre() }}</strong>
+        <strong class="footer__marca">{{ brand.nombre() }}</strong>
         <p class="footer__texto">
           Publicá tu evento, vendé entradas online y controlá la puerta, todo en un solo lugar.
         </p>
@@ -40,18 +130,25 @@
         @for (enlace of enlaces; track enlace.ruta) {
           <a [routerLink]="enlace.ruta" class="footer__enlace">{{ enlace.label }}</a>
         }
-        <a routerLink="/sesion/registro" class="footer__enlace">Registrate</a>
+        @if (auth.logueado()) {
+          <a routerLink="/mi-perfil/compras" class="footer__enlace">Mis compras</a>
+        } @else {
+          <a routerLink="/sesion/registro" class="footer__enlace">Registrate</a>
+        }
       </nav>
       <div class="footer__col">
         <span class="footer__titulo">Contacto</span>
         <a [href]="'mailto:' + brand.emailContacto()" class="footer__enlace">
           {{ brand.emailContacto() }}
         </a>
+        <a routerLink="/contacto" class="footer__enlace">Formulario de contacto</a>
       </div>
     </div>
     <div class="contenido footer__bottom">
-      <a href="https://caneladev.com.ar" target="_blank" rel="noopener noreferrer">Canela DEV</a>.
-      {{ anio }} - Todos los derechos reservados.
+      <span>
+        <a href="https://caneladev.com.ar" target="_blank" rel="noopener noreferrer">Canela DEV</a>.
+        © {{ anio }} - Todos los derechos reservados.
+      </span>
     </div>
   </footer>
 </div>

@@ -1,0 +1,153 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
+import { Router, provideRouter } from '@angular/router';
+import { providePrimeNG } from 'primeng/config';
+import { EventoPublico, FuncionPublica } from '../../shared/models/publico.model';
+import { EventoComponent, urlEmbebible } from './evento.component';
+
+const funcion = (n: number, extra: Partial<FuncionPublica> = {}): FuncionPublica => ({
+  uuid: `f-${n}`,
+  fecha_desde: `2027-03-1${n}T23:30:00.000Z`,
+  fechaString: `1${n}/03/2027 20:30`,
+  fecha_hasta: null,
+  tiene_plano: true,
+  mostrar_mapa: true,
+  adicionales: false,
+  carga_datos: false,
+  reglamento_acepta: false,
+  cantidad_max: 6,
+  lugar: {
+    nombre: 'Teatro del Lago',
+    direccion: 'Av. Argentina 1250',
+    localidad: 'Neuquén',
+    lat: '-38.95',
+    lng: '-68.06',
+  },
+  ...extra,
+});
+
+const EVENTO: EventoPublico = {
+  uuid: 'ev-1',
+  nombre: 'Noche de Jazz',
+  nombre_corto: 'Jazz',
+  descripcion: '<p>Una noche de <strong>jazz</strong>.</p><script>alert(1)</script>',
+  enlace: 'noche-de-jazz',
+  tyc: 'Sin cambios ni devoluciones.',
+  video_url: 'https://www.youtube.com/watch?v=abc123xyz',
+  bases_url: 'null',
+  redes: {
+    facebook: null,
+    twitter: null,
+    instagram: 'https://instagram.com/jazz',
+    web: 'https://jazz.ar',
+  },
+  categoria: 'Teatro',
+  productor: 'Producciones del Sur',
+  imagenes: {
+    encabezado: ['uploads/tic_evento/enc.png'],
+    galeria: ['uploads/tic_evento/g1.png', 'uploads/tic_evento/g2.png'],
+    home: ['uploads/tic_evento/home.png'],
+    logo: [],
+    slider: [],
+    encabezado_mail: [],
+  },
+  funciones: [funcion(2), funcion(3)],
+};
+
+describe('EventoComponent', () => {
+  let fixture: ComponentFixture<EventoComponent>;
+  let http: HttpTestingController;
+  let router: Router;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [EventoComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        providePrimeNG(),
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    fixture = TestBed.createComponent(EventoComponent);
+    fixture.componentRef.setInput('enlace', 'noche-de-jazz');
+    fixture.detectChanges();
+  });
+
+  afterEach(() => http.verify());
+
+  function responder(evento: EventoPublico = EVENTO) {
+    http.expectOne('/api/publico/evento/noche-de-jazz').flush({ records: evento, message: 'ok' });
+    fixture.detectChanges();
+  }
+
+  it('muestra skeleton mientras carga y luego la ficha completa', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[aria-busy="true"]')).not.toBeNull();
+    responder();
+    expect(el.querySelector('h1')?.textContent).toContain('Noche de Jazz');
+    expect(el.querySelectorAll('.funcion').length).toBe(2);
+    expect(el.querySelector('.descripcion strong')?.textContent).toBe('jazz');
+    expect(el.querySelector('.descripcion script')).toBeNull();
+    expect(el.querySelectorAll('.galeria p-image').length).toBe(2);
+    expect(el.querySelector('iframe')?.getAttribute('src')).toBe(
+      'https://www.youtube.com/embed/abc123xyz',
+    );
+    expect(el.querySelectorAll('.redes__enlace').length).toBe(2);
+    expect(el.textContent).not.toContain('Bases y condiciones');
+    expect(TestBed.inject(Title).getTitle()).toContain('Noche de Jazz');
+  });
+
+  it('elige la primera función y navega a la selección de ubicaciones al comprar', () => {
+    responder();
+    const el = fixture.nativeElement as HTMLElement;
+    const funciones = el.querySelectorAll<HTMLButtonElement>('.funcion');
+    expect(funciones[0].classList).toContain('funcion--elegida');
+    funciones[1].click();
+    fixture.detectChanges();
+    expect(funciones[1].classList).toContain('funcion--elegida');
+    const comprar = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Comprá tus entradas'),
+    );
+    comprar?.click();
+    expect(router.navigate).toHaveBeenCalledWith(['/compra', 'f-3', 'ubicaciones']);
+  });
+
+  it('muestra el aviso cuando no hay funciones con venta', () => {
+    responder({ ...EVENTO, funciones: [] });
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('no tiene funciones con venta abierta');
+    expect(el.querySelector('.comprar')).toBeNull();
+  });
+
+  it('va a /error si el evento no existe', () => {
+    http
+      .expectOne('/api/publico/evento/noche-de-jazz')
+      .flush({ records: 404, message: 'No existe' }, { status: 404, statusText: 'Not Found' });
+    expect(router.navigate).toHaveBeenCalledWith(['/error']);
+  });
+
+  it('arma el link a Google Maps con las coordenadas del lugar', () => {
+    responder();
+    const el = fixture.nativeElement as HTMLElement;
+    const mapa = el.querySelector<HTMLAnchorElement>('a[href*="google.com/maps"]');
+    expect(mapa?.href).toContain('-38.95%2C-68.06');
+  });
+});
+
+describe('urlEmbebible', () => {
+  it('convierte YouTube y Vimeo a su forma embebible y descarta valores vacíos', () => {
+    expect(urlEmbebible('https://youtu.be/abc123xyz')).toBe(
+      'https://www.youtube.com/embed/abc123xyz',
+    );
+    expect(urlEmbebible('https://vimeo.com/12345')).toBe('https://player.vimeo.com/video/12345');
+    expect(urlEmbebible('https://otro.com/video')).toBe('https://otro.com/video');
+    expect(urlEmbebible('null')).toBeNull();
+    expect(urlEmbebible('')).toBeNull();
+  });
+});

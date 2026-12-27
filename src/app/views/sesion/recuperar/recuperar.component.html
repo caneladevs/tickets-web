@@ -1,0 +1,158 @@
+<section class="contenido">
+  <div class="sesion">
+    <header>
+      <h1>Recuperar contraseña</h1>
+      @switch (paso()) {
+        @case ('email') {
+          <p>Ingresá tu correo y te mandamos un código para crear una contraseña nueva.</p>
+        }
+        @case ('codigo') {
+          <p>Ingresá el código de 6 dígitos que te enviamos.</p>
+        }
+        @case ('clave') {
+          <p>Elegí tu nueva contraseña.</p>
+        }
+        @case ('listo') {
+          <p>Listo. Ya podés ingresar con tu nueva contraseña.</p>
+        }
+      }
+    </header>
+
+    @if (error(); as mensaje) {
+      <p-message
+        severity="error"
+        icon="pi pi-exclamation-circle"
+        role="alert"
+        aria-live="assertive"
+      >
+        {{ mensaje }}
+      </p-message>
+    }
+    @if (aviso(); as mensaje) {
+      <p-message severity="info" icon="pi pi-envelope" role="status">{{ mensaje }}</p-message>
+    }
+
+    @switch (paso()) {
+      @case ('email') {
+        <form [formGroup]="formEmail" (ngSubmit)="pedirCodigo()" novalidate>
+          <div class="field required">
+            <label for="email">Correo electrónico</label>
+            <input
+              pInputText
+              id="email"
+              type="email"
+              formControlName="email"
+              autocomplete="username"
+              inputmode="email"
+              spellcheck="false"
+              placeholder="tu@correo.com"
+              [invalid]="invalido(formEmail, 'email')"
+              fluid
+              autofocus
+            />
+            @if (invalido(formEmail, 'email')) {
+              <small class="p-error">Ingresá un correo electrónico válido.</small>
+            }
+          </div>
+          <p-button
+            type="submit"
+            label="Enviar código"
+            icon="pi pi-arrow-right"
+            iconPos="right"
+            [loading]="enviando()"
+            [fluid]="true"
+          />
+        </form>
+      }
+      @case ('codigo') {
+        <form [formGroup]="formCodigo" (ngSubmit)="validar()" novalidate>
+          <div class="field required">
+            <label for="codigo">Código</label>
+            <input
+              pInputText
+              id="codigo"
+              class="sesion__codigo"
+              formControlName="codigo"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              placeholder="000000"
+              [invalid]="invalido(formCodigo, 'codigo')"
+              fluid
+              autofocus
+            />
+            @if (invalido(formCodigo, 'codigo')) {
+              <small class="p-error">Ingresá los 6 dígitos del código.</small>
+            }
+          </div>
+          <p-button type="submit" label="Validar código" [loading]="enviando()" [fluid]="true" />
+          <p-button
+            type="button"
+            label="Usar otro correo"
+            [text]="true"
+            [fluid]="true"
+            (onClick)="paso.set('email')"
+          />
+        </form>
+      }
+      @case ('clave') {
+        <form [formGroup]="formClave" (ngSubmit)="cambiar()" novalidate>
+          <div class="field required">
+            <label for="pass">Nueva contraseña</label>
+            <p-password
+              inputId="pass"
+              formControlName="pass"
+              autocomplete="new-password"
+              [toggleMask]="true"
+              [feedback]="false"
+              [invalid]="invalido(formClave, 'pass')"
+              ariaLabel="Nueva contraseña"
+              [fluid]="true"
+            />
+            @if (invalido(formClave, 'pass')) {
+              <small class="p-error">Mínimo 8 caracteres.</small>
+            }
+          </div>
+          <div class="field required">
+            <label for="confirmar">Repetí la contraseña</label>
+            <p-password
+              inputId="confirmar"
+              formControlName="confirmar"
+              autocomplete="new-password"
+              [toggleMask]="true"
+              [feedback]="false"
+              [invalid]="clavesDistintas()"
+              ariaLabel="Repetí la contraseña"
+              [fluid]="true"
+            />
+            @if (clavesDistintas()) {
+              <small class="p-error">Las contraseñas no coinciden.</small>
+            }
+          </div>
+          <p-button
+            type="submit"
+            label="Guardar contraseña"
+            [loading]="enviando()"
+            [fluid]="true"
+          />
+        </form>
+      }
+      @case ('listo') {
+        <p-message severity="success" icon="pi pi-check" role="status"
+          >Contraseña actualizada con éxito.</p-message
+        >
+        <p-button
+          label="Ingresar"
+          icon="pi pi-arrow-right"
+          iconPos="right"
+          [fluid]="true"
+          (onClick)="irAlLogin()"
+        />
+      }
+    }
+
+    <footer>
+      <a class="sesion__link" routerLink="/sesion/login">Volver al ingreso</a>
+    </footer>
+  </div>
+</section>
