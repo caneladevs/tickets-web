@@ -44,7 +44,15 @@ export interface VentaWebUbicacion {
   descartada: boolean;
   acreditada: boolean;
   fecha_acreditacion: string | null;
-  seccion: { nombre: string; tiene_ubicacion: boolean } | null;
+  /** numero_desde / numero_hasta: la sección vende bonos numerados y el comprador elige el número. */
+  seccion: {
+    nombre: string;
+    tiene_ubicacion: boolean;
+    numero_desde?: number | null;
+    numero_hasta?: number | null;
+  } | null;
+  /** Número de bono elegido (secciones con rango). */
+  numero_bono?: string | null;
   ubicacion: {
     uuid: string;
     fila: number;

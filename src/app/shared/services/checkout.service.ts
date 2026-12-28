@@ -29,6 +29,14 @@ export class CheckoutService {
     });
   }
 
+  /** Bonos numerados: ¿el número está libre en la función? Aviso previo; el guardado vuelve a controlar. */
+  numeroBono(
+    uuid: string,
+    numero: string,
+  ): Observable<ApiResponse<{ numero: string; disponible: boolean; en_rango: boolean }>> {
+    return this.server.get(`tic-venta/web/${uuid}/numero-bono`, { numero }, { silencioso: true });
+  }
+
   /** Guarda lo elegido y devuelve la ficha con los montos recalculados. */
   completar(uuid: string, dto: CompletarVentaDto): Observable<ApiResponse<VentaWeb>> {
     return this.server.patch<VentaWeb>(`tic-venta/web/${uuid}/completar`, dto);

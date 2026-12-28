@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import {
   FormArray,
+  ValidatorFn,
   FormGroup,
   NonNullableFormBuilder,
   ReactiveFormsModule,
@@ -57,6 +58,16 @@ const ETIQUETAS_CAMPO: Record<CampoEntrada, string> = {
 };
 
 type GrupoEntrada = FormGroup<Record<string, ReturnType<NonNullableFormBuilder['control']>>>;
+
+/** Sección que vende bonos numerados: el comprador elige el número dentro del rango. */
+type RangoBono = { numero_desde?: number | null; numero_hasta?: number | null } | null | undefined;
+const tieneRangoBono = (r: RangoBono): boolean =>
+  r?.numero_desde != null || r?.numero_hasta != null;
+/** "007" y "7" son el mismo bono. */
+const normalizarBono = (v: unknown): string =>
+  String(v ?? '')
+    .trim()
+    .replace(/^0+(?=\d)/, '');
 
 /**
  * Checkout de la compra web (`compra/:uuid/checkout`): datos del comprador, datos por entrada
@@ -167,12 +178,19 @@ export class CheckoutComponent {
   protected readonly total = computed(() => this.cuota()?.total ?? this.venta()?.monto_final ?? 0);
 
   protected readonly etiquetas = ETIQUETAS_CAMPO;
+  /** Alguna entrada es de una sección con bonos numerados: hay que elegir el número de cada una. */
+  protected readonly hayBonos = computed(() =>
+    (this.venta()?.ubicaciones ?? []).some((u) => !u.descartada && tieneRangoBono(u.seccion)),
+  );
+  /** Números que la API ya informó como vendidos en esta función (normalizados). */
+  private readonly bonosOcupados = signal<Set<string>>(new Set());
+  private suscripcionBonos: { unsubscribe(): void } | null = null;
   /** Numeración de los pasos según qué pide la función. */
   protected readonly numeros = computed(() => {
     const o = this.opciones();
     let n = 2;
     const r = { datos: 0, envio: 0, promos: 0, pago: 0 };
-    if (o?.funcion.carga_datos) r.datos = ++n;
+    if (o?.funcion.carga_datos || this.hayBonos()) r.datos = ++n;
     if (o && o.formas_envio.length > 0) r.envio = ++n;
     r.promos = ++n;
     r.pago = ++n;
@@ -249,22 +267,31 @@ export class CheckoutComponent {
 
     const entradas = this.form.controls.entradas;
     entradas.clear({ emitEvent: false });
-    if (opciones.funcion.carga_datos) {
-      for (const u of venta.ubicaciones.filter((x) => !x.descartada)) {
+    const pideDatos = opciones.funcion.carga_datos;
+    const activas = venta.ubicaciones.filter((x) => !x.descartada);
+    if (pideDatos || activas.some((u) => tieneRangoBono(u.seccion))) {
+      // Un grupo por entrada (aunque quede vacío) para que el índice coincida con la lista.
+      for (const u of activas) {
         const dato = (u.dato ?? {}) as Record<string, unknown>;
-        const grupo = this.fb.group(
-          Object.fromEntries(
-            opciones.campos_entrada.map((campo) => [
-              campo,
-              this.fb.control(String(dato[campo] ?? ''), [
-                Validators.required,
-                Validators.maxLength(255),
-              ]),
-            ]),
-          ),
-        ) as unknown as GrupoEntrada;
-        entradas.push(grupo, { emitEvent: false });
+        const controles: Record<string, ReturnType<NonNullableFormBuilder['control']>> = {};
+        if (pideDatos) {
+          for (const campo of opciones.campos_entrada) {
+            controles[campo] = this.fb.control(String(dato[campo] ?? ''), [
+              Validators.required,
+              Validators.maxLength(255),
+            ]);
+          }
+        }
+        if (tieneRangoBono(u.seccion)) {
+          controles['numero'] = this.fb.control(
+            String(dato['numero'] ?? u.numero_bono ?? ''),
+            this.validadoresBono(u.seccion),
+          );
+        }
+        entradas.push(this.fb.group(controles) as unknown as GrupoEntrada, { emitEvent: false });
       }
+      this.suscripcionBonos?.unsubscribe();
+      this.suscripcionBonos = entradas.valueChanges.subscribe(() => this.revalidarBonos());
     }
 
     const envio = venta.envio as Record<string, string | null> | null | undefined;
@@ -454,13 +481,20 @@ export class CheckoutComponent {
       localidad: limpiar(v.comprador.localidad),
     };
     const entradas = this.venta()?.ubicaciones.filter((u) => !u.descartada) ?? [];
-    const datos_entradas = this.opciones()?.funcion.carga_datos
-      ? v.entradas.map((e, i) => ({
-          uuid_venta_ubicacion: entradas[i]?.uuid ?? '',
-          ...Object.fromEntries(
-            Object.entries(e).map(([k, val]) => [k, limpiar(String(val ?? ''))]),
-          ),
-        }))
+    // Los datos del asistente van planos; el número de bono viaja en `datos.numero`.
+    const datos_entradas = v.entradas.length
+      ? v.entradas
+          .map((e, i) => {
+            const { numero, ...resto } = e as Record<string, unknown>;
+            return {
+              uuid_venta_ubicacion: entradas[i]?.uuid ?? '',
+              ...Object.fromEntries(
+                Object.entries(resto).map(([k, val]) => [k, limpiar(String(val ?? ''))]),
+              ),
+              ...(numero !== undefined ? { datos: { numero: normalizarBono(numero) } } : {}),
+            };
+          })
+          .filter((d) => Object.keys(d).length > 1)
       : null;
     const adicionales = this.opciones()?.funcion.adicionales
       ? limpiar(v.adicionales)
@@ -599,7 +633,71 @@ export class CheckoutComponent {
   }
 
   protected campoEntrada(i: number, campo: string) {
-    return this.grupoEntrada(i).controls[campo];
+    return this.grupoEntrada(i)?.controls[campo];
+  }
+
+  /** El grupo de la entrada tiene algo que completar (datos del asistente o número de bono). */
+  protected tieneCampos(i: number): boolean {
+    return Object.keys(this.grupoEntrada(i)?.controls ?? {}).length > 0;
+  }
+
+  /** "entre 1 y 1000", "desde 4001", "hasta 3000". */
+  protected rangoBono(u: { seccion: RangoBono }): string {
+    const desde = u.seccion?.numero_desde ?? null;
+    const hasta = u.seccion?.numero_hasta ?? null;
+    if (desde != null && hasta != null) return `entre ${desde} y ${hasta}`;
+    if (desde != null) return `desde ${desde}`;
+    return `hasta ${hasta}`;
+  }
+
+  /**
+   * Al salir del campo: pregunta a la API si el número ya fue vendido en la función. La respuesta
+   * se guarda y la valida un validador, así el error no se pierde al redibujar. El guardado final
+   * lo vuelve a controlar con bloqueo en la base.
+   */
+  protected verificarBono(i: number): void {
+    const control = this.campoEntrada(i, 'numero');
+    const uuid = this.venta()?.uuid;
+    const numero = normalizarBono(control?.value);
+    if (!control || !uuid || !numero) return;
+    if (control.hasError('pattern') || control.hasError('min') || control.hasError('max')) return;
+    this.checkout.numeroBono(uuid, numero).subscribe({
+      next: (res) => {
+        if (res.records && !res.records.disponible && res.records.en_rango) {
+          this.bonosOcupados.update((s) => new Set(s).add(numero));
+          control.updateValueAndValidity();
+        }
+      },
+      error: () => undefined,
+    });
+  }
+
+  private validadoresBono(rango: RangoBono): ValidatorFn[] {
+    const v: ValidatorFn[] = [Validators.required, Validators.pattern(/^\d{1,20}$/)];
+    if (rango?.numero_desde != null) v.push(Validators.min(rango.numero_desde));
+    if (rango?.numero_hasta != null) v.push(Validators.max(rango.numero_hasta));
+    // repetido dentro de la compra
+    v.push((c) => {
+      const n = normalizarBono(c.value);
+      if (!n) return null;
+      const otros = this.form.controls.entradas.controls
+        .map((g) => g.controls['numero'])
+        .filter((otro) => otro && otro !== c)
+        .map((otro) => normalizarBono(otro.value));
+      return otros.includes(n) ? { duplicado: true } : null;
+    });
+    // vendido en la función (lo informó la API)
+    v.push((c) =>
+      this.bonosOcupados().has(normalizarBono(c.value)) ? { noDisponible: true } : null,
+    );
+    return v;
+  }
+
+  /** Un número cambió: los demás revisan si quedaron repetidos. */
+  private revalidarBonos(): void {
+    for (const g of this.form.controls.entradas.controls) {
+      g.controls['numero']?.updateValueAndValidity({ emitEvent: false });
+    }
   }
 
   private aviso(

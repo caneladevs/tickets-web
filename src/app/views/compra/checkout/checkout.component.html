@@ -128,15 +128,24 @@
         </article>
 
         <!-- 3. datos por entrada -->
-        @if (o.funcion.carga_datos && form.controls.entradas.length > 0) {
+        @if ((o.funcion.carga_datos || hayBonos()) && form.controls.entradas.length > 0) {
           <article class="paso" data-test="datos-entradas">
             <h2>
-              <span class="paso__numero">{{ numeros().datos }}</span> Quién usa cada entrada
+              <span class="paso__numero">{{ numeros().datos }}</span>
+              {{
+                o.funcion.carga_datos ? 'Quién usa cada entrada' : 'Elegí el número de cada bono'
+              }}
             </h2>
-            <p class="paso__ayuda">La función pide los datos de cada asistente.</p>
+            <p class="paso__ayuda">
+              {{
+                o.funcion.carga_datos
+                  ? 'La función pide los datos de cada asistente.'
+                  : 'Cada bono lleva un número distinto. Te avisamos si el que elegiste ya fue vendido.'
+              }}
+            </p>
             <div formArrayName="entradas" class="asistentes">
               @for (u of v.ubicaciones; track u.uuid; let i = $index) {
-                @if (!u.descartada) {
+                @if (!u.descartada && tieneCampos(i)) {
                   <fieldset class="asistente" [formGroupName]="i">
                     <legend>
                       Entrada {{ i + 1 }} · {{ u.seccionString }}
@@ -145,17 +154,48 @@
                       }
                     </legend>
                     <div class="grilla">
-                      @for (campo of o.campos_entrada; track campo) {
-                        <div class="field required">
-                          <label [for]="'e-' + i + '-' + campo">{{ etiquetas[campo] }}</label>
+                      @if (o.funcion.carga_datos) {
+                        @for (campo of o.campos_entrada; track campo) {
+                          <div class="field required">
+                            <label [for]="'e-' + i + '-' + campo">{{ etiquetas[campo] }}</label>
+                            <input
+                              [id]="'e-' + i + '-' + campo"
+                              pInputText
+                              [formControlName]="campo"
+                              [type]="campo === 'email' ? 'email' : 'text'"
+                            />
+                            @if (invalido(campoEntrada(i, campo)!)) {
+                              <small class="p-error">Completá este dato.</small>
+                            }
+                          </div>
+                        }
+                      }
+                      @if (campoEntrada(i, 'numero'); as numero) {
+                        <div class="field required" data-test="bono">
+                          <label [for]="'e-' + i + '-numero'">
+                            Número de bono ({{ rangoBono(u) }})
+                          </label>
                           <input
-                            [id]="'e-' + i + '-' + campo"
+                            [id]="'e-' + i + '-numero'"
                             pInputText
-                            [formControlName]="campo"
-                            [type]="campo === 'email' ? 'email' : 'text'"
+                            inputmode="numeric"
+                            formControlName="numero"
+                            (blur)="verificarBono(i)"
                           />
-                          @if (invalido(campoEntrada(i, campo))) {
-                            <small class="p-error">Completá este dato.</small>
+                          @if (invalido(numero)) {
+                            <small class="p-error">
+                              @if (numero.hasError('required')) {
+                                Elegí un número.
+                              } @else if (numero.hasError('pattern')) {
+                                Solo números.
+                              } @else if (numero.hasError('min') || numero.hasError('max')) {
+                                Tiene que estar {{ rangoBono(u) }}.
+                              } @else if (numero.hasError('duplicado')) {
+                                Ya usaste este número en otra entrada.
+                              } @else if (numero.hasError('noDisponible')) {
+                                Ese número ya fue vendido. Elegí otro.
+                              }
+                            </small>
                           }
                         </div>
                       }

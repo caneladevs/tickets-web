@@ -167,7 +167,7 @@ describe('CheckoutComponent', () => {
   let fixture: ComponentFixture<CheckoutComponent>;
   let router: Router;
   const compra = { detalle: vi.fn(), cancelar: vi.fn() };
-  const checkout = { opciones: vi.fn(), completar: vi.fn(), pagar: vi.fn() };
+  const checkout = { opciones: vi.fn(), completar: vi.fn(), pagar: vi.fn(), numeroBono: vi.fn() };
   const analytics = { iniciarCheckout: vi.fn() };
   const messages = { add: vi.fn() };
   const auth = {
@@ -473,6 +473,70 @@ describe('CheckoutComponent', () => {
         datos_entradas: [
           { uuid_venta_ubicacion: 'vu-1', nombre: 'Ana', documento: '10000' },
           { uuid_venta_ubicacion: 'vu-2', nombre: 'Luis', documento: '10001' },
+        ],
+      }),
+    );
+  });
+
+  it('bonos numerados: pide un número por entrada dentro del rango, sin repetir y libre en la función', async () => {
+    const base = venta();
+    const conBonos = {
+      ...base,
+      ubicaciones: base.ubicaciones.map((u) => ({
+        ...u,
+        seccion: { nombre: 'Bono', tiene_ubicacion: false, numero_desde: 1, numero_hasta: 100 },
+        seccionString: 'Bono',
+      })),
+    };
+    checkout.numeroBono.mockImplementation((_uuid: string, numero: string) =>
+      of(ok({ numero, disponible: numero !== '7', en_rango: true })),
+    );
+    const el = await montar(conBonos, opciones());
+    const paso = el.querySelector('[data-test="datos-entradas"]')!;
+    expect(paso.querySelector('h2')!.textContent).toContain('Elegí el número de cada bono');
+    const n0 = el.querySelector<HTMLInputElement>('#e-0-numero')!;
+    const n1 = el.querySelector<HTMLInputElement>('#e-1-numero')!;
+    expect(n0).toBeTruthy();
+    expect(n1).toBeTruthy();
+    const escribir = (input: HTMLInputElement, valor: string) => {
+      input.value = valor;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+    };
+    // fuera de rango
+    escribir(n0, '150');
+    expect(el.querySelectorAll('[data-test="bono"] .p-error')[0].textContent).toContain(
+      'Tiene que estar entre 1 y 100',
+    );
+    // repetido en la compra
+    escribir(n0, '9');
+    escribir(n1, '09');
+    expect(el.querySelectorAll('[data-test="bono"] .p-error')[0].textContent).toContain(
+      'Ya usaste este número',
+    );
+    // vendido en la función: lo informa la API al salir del campo
+    escribir(n1, '7');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(checkout.numeroBono).toHaveBeenCalledWith('v-1', '7');
+    expect(el.querySelectorAll('[data-test="bono"] .p-error')[0].textContent).toContain(
+      'ya fue vendido',
+    );
+    escribir(n1, '8');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('[data-test="bono"] .p-error').length).toBe(0);
+    // se manda en datos.numero, normalizado
+    checkout.completar.mockReturnValue(of(ok(conBonos)));
+    el.querySelectorAll<HTMLInputElement>('input[name="forma_pago"]')[0].click();
+    await fixture.whenStable();
+    expect(checkout.completar).toHaveBeenCalledWith(
+      'v-1',
+      expect.objectContaining({
+        datos_entradas: [
+          { uuid_venta_ubicacion: 'vu-1', datos: { numero: '9' } },
+          { uuid_venta_ubicacion: 'vu-2', datos: { numero: '8' } },
         ],
       }),
     );
