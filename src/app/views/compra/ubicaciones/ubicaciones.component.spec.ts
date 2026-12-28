@@ -9,7 +9,7 @@ import { Subject, of } from 'rxjs';
 import { BUTACA_TIPOS, SECCION_CONFIG_TIPOS, UBICACION_ESTADOS } from '../../../../common/globals';
 import { ApiResponse } from '../../../shared/models/api-response.model';
 import { MapaSeccionPublico, VentaWeb } from '../../../shared/models/compra.model';
-import { SeccionPublica } from '../../../shared/models/publico.model';
+import { PromocionPublica, SeccionPublica } from '../../../shared/models/publico.model';
 import { AnalyticsService } from '../../../shared/services/analytics.service';
 import { CompraService } from '../../../shared/services/compra.service';
 import { PublicoService } from '../../../shared/services/publico.service';
@@ -54,13 +54,27 @@ const MAPA: MapaSeccionPublico = {
   })),
 };
 
+const PROMO_2X1: PromocionPublica = {
+  id: 37,
+  nombre: '2x1',
+  detalle: null,
+  texto: '2x1 llevando 2 entradas',
+  automatica: true,
+  requiere_codigo_rn: false,
+  cantidad_base: 2,
+  cantidad_multiplo: 2,
+  cantidad_minima: 2,
+  es_porcentaje: true,
+  monto: 50,
+};
+
 registerLocaleData(localeEsAr);
 
 describe('UbicacionesComponent', () => {
   let fixture: ComponentFixture<UbicacionesComponent>;
   let el: HTMLElement;
   let router: Router;
-  const publico = { seccionesFuncion: vi.fn() };
+  const publico = { seccionesFuncion: vi.fn(), promocionesFuncion: vi.fn() };
   const compra = {
     mapaSeccion: vi.fn(),
     reservar: vi.fn(),
@@ -76,8 +90,10 @@ describe('UbicacionesComponent', () => {
       seccion(2, { disponible: false, disponibles: 0 }),
       seccion(3, { tiene_ubicacion: false, disponibles: 5, cantidad_max: 0 }),
     ],
+    promociones: PromocionPublica[] = [],
   ) {
     publico.seccionesFuncion.mockReturnValue(of(ok(secciones)));
+    publico.promocionesFuncion.mockReturnValue(of(ok(promociones)));
     compra.mapaSeccion.mockReturnValue(of(ok(MAPA)));
     TestBed.configureTestingModule({
       imports: [UbicacionesComponent],
@@ -139,6 +155,24 @@ describe('UbicacionesComponent', () => {
     butaca(4).click();
     fixture.detectChanges();
     expect(texto('[data-test="entradas"]')).toBe('2');
+  });
+
+  it('anuncia la promoción abierta y guía al comprador según la cantidad elegida', async () => {
+    await crear(undefined, [PROMO_2X1]);
+    expect(publico.promocionesFuncion).toHaveBeenCalledWith('f-1');
+    expect(texto('[data-test="promo"]')).toContain('2x1 llevando 2 entradas');
+    expect(el.querySelector('[data-test="aviso-promo"]')).toBeNull();
+    botonSeccion('s-3').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(texto('[data-test="aviso-promo"]')).toContain('Agregá 1 entrada más para el 2x1');
+    fixture.componentInstance['cantidad'].set(2);
+    fixture.detectChanges();
+    expect(texto('[data-test="aviso-promo"]')).toContain('2x1 aplicado');
+    fixture.componentInstance['cantidad'].set(3);
+    fixture.detectChanges();
+    expect(texto('[data-test="aviso-promo"]')).toContain('aplicado a 2 entradas');
+    expect(texto('[data-test="aviso-promo"]')).toContain('Agregá 1 más');
   });
 
   it('reserva las butacas elegidas y navega al checkout', async () => {

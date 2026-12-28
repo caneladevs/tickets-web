@@ -249,6 +249,42 @@
   color: var(--p-primary-color);
 }
 
+.funcion__promo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  color: var(--p-primary-700, var(--p-primary-color)) !important;
+  font-weight: 600;
+}
+
+.comprar__promo {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin: 0 0 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--p-primary-50, var(--p-highlight-background));
+  color: var(--p-primary-800, var(--p-highlight-color));
+  font-size: 0.9375rem;
+
+  i {
+    margin-top: 0.125rem;
+  }
+
+  small {
+    display: block;
+    color: inherit;
+    opacity: 0.85;
+  }
+}
+
+.comprar__promo--cupon {
+  background: var(--p-content-hover-background);
+  color: var(--p-text-color);
+}
+
 .comprar {
   margin-top: 1rem;
   padding-top: 1rem;

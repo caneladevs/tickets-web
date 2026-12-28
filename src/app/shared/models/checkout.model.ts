@@ -42,10 +42,17 @@ export interface PromocionCheckout {
   id: number;
   nombre: string;
   detalle: string | null;
+  /** Texto listo para mostrar, armado por la API: "2x1 llevando 2 entradas". */
+  texto: string;
   id_validacion: number;
+  /** Sin validación: se puede preseleccionar sin pedir nada al comprador. */
+  automatica: boolean;
   requiere_codigo_rn: boolean;
-  cantidad_base: number | null;
-  cantidad_multiplo: number | null;
+  cantidad_base: number;
+  cantidad_multiplo: number;
+  cantidad_minima: number;
+  es_porcentaje: boolean;
+  monto: number;
 }
 
 /** `GET tic-venta/web/:uuid/opciones`. */
@@ -78,6 +85,8 @@ export interface OpcionesCheckout {
   formas_pago: FormaPagoCheckout[];
   formas_envio: FormaEnvioCheckout[];
   promociones: PromocionCheckout[];
+  /** Promoción automática que ya se cumple con las entradas reservadas; el checkout la preselecciona. */
+  promocion_sugerida: number | null;
 }
 
 export type CampoEntrada = 'nombre' | 'apellido' | 'documento' | 'email' | 'telefono';

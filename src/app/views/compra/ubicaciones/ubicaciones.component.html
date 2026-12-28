@@ -10,6 +10,15 @@
     } @else {
       <p>Primero elegí la sección; después, las ubicaciones.</p>
     }
+    @for (p of promociones(); track p.id) {
+      <p class="promo" data-test="promo">
+        <i class="pi pi-tag" aria-hidden="true"></i>
+        <span
+          ><strong>{{ p.nombre }}</strong
+          >: {{ p.texto }}. Se aplica sola al pagar.</span
+        >
+      </p>
+    }
   </header>
 
   @if (errorSecciones(); as error) {
@@ -170,6 +179,17 @@
             <dd data-test="total">{{ total() | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</dd>
           </div>
         </dl>
+        @if (avisoPromo(); as aviso) {
+          <p
+            class="resumen__promo"
+            [class.resumen__promo--aplica]="aviso.aplica"
+            data-test="aviso-promo"
+            role="status"
+          >
+            <i [class]="aviso.aplica ? 'pi pi-check-circle' : 'pi pi-tag'" aria-hidden="true"></i>
+            {{ aviso.texto }}
+          </p>
+        }
         <p class="resumen__nota">Al reservar tenés 20 minutos para completar la compra.</p>
         <p-button
           label="Reservar"

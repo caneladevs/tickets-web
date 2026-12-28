@@ -144,8 +144,24 @@ const opciones = (extra: Partial<OpcionesCheckout> = {}): OpcionesCheckout => ({
     { id: 9, nombre: 'Retiro en boletería', detalle: null, datos_adicionales: false, monto: 0 },
   ],
   promociones: [],
+  promocion_sugerida: null,
   ...extra,
 });
+
+const PROMO_2X1 = {
+  id: 37,
+  nombre: '2x1',
+  detalle: null,
+  texto: '2x1 llevando 2 entradas',
+  id_validacion: 1460,
+  automatica: true,
+  requiere_codigo_rn: false,
+  cantidad_base: 2,
+  cantidad_multiplo: 2,
+  cantidad_minima: 2,
+  es_porcentaje: true,
+  monto: 50,
+};
 
 describe('CheckoutComponent', () => {
   let fixture: ComponentFixture<CheckoutComponent>;
@@ -173,7 +189,11 @@ describe('CheckoutComponent', () => {
     checkout.opciones.mockReturnValue(of(ok(o)));
     fixture = TestBed.createComponent(CheckoutComponent);
     fixture.componentRef.setInput('uuid', 'v-1');
-    await fixture.whenStable();
+    // La carga encadena detalle, opciones y, si hay sugerencias, completar + opciones de nuevo.
+    for (let i = 0; i < 3; i++) {
+      await fixture.whenStable();
+      await Promise.resolve();
+    }
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   };
@@ -278,6 +298,81 @@ describe('CheckoutComponent', () => {
     expect(el.querySelector('[data-test="cupon"]')?.textContent).toContain('PROMO10');
     expect(el.querySelector('[data-test="total"]')?.textContent).toContain('1.980');
     expect(messages.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success' }));
+  });
+
+  it('preselecciona y aplica la promoción sugerida al entrar, y el comprador puede quitarla', async () => {
+    sessionStorage.clear();
+    checkout.completar.mockReturnValue(
+      of(
+        ok(
+          venta({
+            monto_promocion: -1100,
+            monto_final: 1100,
+            promocion: { id: 37, nombre: '2x1' },
+          }),
+        ),
+      ),
+    );
+    const el = await montar(
+      venta(),
+      opciones({ promociones: [PROMO_2X1], promocion_sugerida: 37 }),
+    );
+    expect(checkout.completar).toHaveBeenCalledWith(
+      'v-1',
+      expect.objectContaining({ id_promocion: 37, codigo_cupon: null }),
+    );
+    const radios = el.querySelectorAll<HTMLInputElement>('input[name="promocion"]');
+    expect(radios[1].checked).toBe(true);
+    expect(el.querySelector('[data-test="promo-automatica"]')?.textContent).toContain(
+      'Aplicada automáticamente',
+    );
+    expect(el.querySelector('[data-test="total"]')?.textContent).toContain('1.100');
+
+    checkout.completar.mockReturnValue(of(ok(venta())));
+    radios[0].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(checkout.completar).toHaveBeenLastCalledWith(
+      'v-1',
+      expect.objectContaining({ id_promocion: null }),
+    );
+    expect(el.querySelector('[data-test="promo-automatica"]')).toBeNull();
+  });
+
+  it('no aplica la sugerida si la venta ya tiene promoción o cupón', async () => {
+    sessionStorage.clear();
+    await montar(
+      venta({ promocion: { id: 37, nombre: '2x1' }, monto_promocion: -1100, monto_final: 1100 }),
+      opciones({ promociones: [PROMO_2X1], promocion_sugerida: 37 }),
+    );
+    expect(checkout.completar).not.toHaveBeenCalled();
+  });
+
+  it('aplica solo el cupón que llegó por link y lo consume del storage', async () => {
+    sessionStorage.setItem('tickets.cupon', 'SOCIOS25');
+    checkout.completar.mockReturnValue(
+      of(
+        ok(
+          venta({
+            monto_promocion: -550,
+            monto_final: 1650,
+            cupon: { id: 1, codigo: 'SOCIOS25' },
+            promocion: { id: 40, nombre: 'Socios 25%' },
+          }),
+        ),
+      ),
+    );
+    const el = await montar(
+      venta(),
+      opciones({ promociones: [PROMO_2X1], promocion_sugerida: 37 }),
+    );
+    expect(checkout.completar).toHaveBeenCalledTimes(1);
+    expect(checkout.completar).toHaveBeenCalledWith(
+      'v-1',
+      expect.objectContaining({ codigo_cupon: 'SOCIOS25', id_promocion: null }),
+    );
+    expect(el.querySelector('[data-test="cupon"]')?.textContent).toContain('SOCIOS25');
+    expect(sessionStorage.getItem('tickets.cupon')).toBeNull();
   });
 
   it('no paga sin forma de pago ni sin aceptar el reglamento cuando es obligatorio', async () => {

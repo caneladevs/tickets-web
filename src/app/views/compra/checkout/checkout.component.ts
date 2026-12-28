@@ -28,6 +28,7 @@ import { Textarea } from 'primeng/textarea';
 import { firstValueFrom } from 'rxjs';
 import { VENTA_ESTADOS } from '../../../../common/globals';
 import { CuentaRegresivaComponent } from '../../../shared/components/cuenta-regresiva/cuenta-regresiva.component';
+import { tomarCuponPendiente } from '../../../shared/helpers/cupon-pendiente';
 import {
   CODIGO_CUPON_INEXISTENTE,
   CODIGO_CUPON_INVALIDO,
@@ -115,6 +116,8 @@ export class CheckoutComponent {
   protected readonly idCuota = signal<number | null>(null);
   protected readonly idFormaEnvio = signal<number | null>(null);
   protected readonly idPromocion = signal<number | null>(null);
+  /** Promoción que el checkout aplicó solo al entrar, para avisarlo junto al radio. */
+  protected readonly promocionAutomatica = signal<number | null>(null);
 
   protected readonly form = this.fb.group({
     comprador: this.fb.group({
@@ -221,6 +224,7 @@ export class CheckoutComponent {
       this.opciones.set(opciones.records);
       this.precargar(detalle.records, opciones.records);
       this.analytics.iniciarCheckout(uuid);
+      await this.aplicarSugerencias(detalle.records, opciones.records);
     } catch (e) {
       this.error.set(this.auth.mensajeError(e, 'No pudimos cargar la compra. Probá de nuevo.'));
     } finally {
@@ -293,6 +297,32 @@ export class CheckoutComponent {
     );
   }
 
+  /**
+   * Al entrar por primera vez: un cupón que llegó por link se aplica solo, y si no hay cupón ni
+   * promoción elegida, se preselecciona la promoción automática que ya cumple la cantidad
+   * (`promocion_sugerida`). El comprador puede quitarla después.
+   */
+  private async aplicarSugerencias(venta: VentaWeb, opciones: OpcionesCheckout): Promise<void> {
+    if (venta.cupon || venta.promocion) {
+      tomarCuponPendiente();
+      return;
+    }
+    const cupon = tomarCuponPendiente();
+    if (cupon) {
+      this.form.controls.codigo_cupon.setValue(cupon);
+      await this.aplicarCupon();
+      if (this.cuponAplicado()) return;
+    }
+    const sugerida = opciones.promociones.find(
+      (p) => p.id === opciones.promocion_sugerida && p.automatica,
+    );
+    if (!sugerida) return;
+    this.idPromocion.set(sugerida.id);
+    const ok = await this.aplicar(null);
+    if (ok) this.promocionAutomatica.set(sugerida.id);
+    else this.idPromocion.set(null);
+  }
+
   /** La cuota de la cantidad pedida, si no la de contado (1), si no la primera. */
   private cuotaPorDefecto(forma: FormaPagoCheckout | null, cantidad: number | null): number | null {
     if (!forma || forma.cuotas.length === 0) return null;
@@ -326,6 +356,7 @@ export class CheckoutComponent {
 
   protected elegirPromocion(id: number | null): void {
     if (this.ocupado() || this.idPromocion() === id) return;
+    this.promocionAutomatica.set(null);
     this.idPromocion.set(id);
     if (id !== null) {
       this.cuponAplicado.set(null);

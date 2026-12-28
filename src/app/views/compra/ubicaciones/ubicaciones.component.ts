@@ -29,7 +29,7 @@ import {
   ReservaDto,
   VentaWeb,
 } from '../../../shared/models/compra.model';
-import { SeccionPublica } from '../../../shared/models/publico.model';
+import { PromocionPublica, SeccionPublica } from '../../../shared/models/publico.model';
 import { AnalyticsService } from '../../../shared/services/analytics.service';
 import { CompraService } from '../../../shared/services/compra.service';
 import { PublicoService } from '../../../shared/services/publico.service';
@@ -120,12 +120,55 @@ export class UbicacionesComponent {
     () => !!this.seccion() && this.entradas() > 0 && !this.reservando(),
   );
 
+  // ------------------------------------------------------------ promociones abiertas
+  protected readonly promociones = signal<PromocionPublica[]>([]);
+  /** La automática que pide menos entradas: guía al comprador mientras elige. */
+  protected readonly promocion = computed<PromocionPublica | null>(
+    () =>
+      [...this.promociones()]
+        .filter((p) => p.automatica)
+        .sort((a, b) => a.cantidad_minima - b.cantidad_minima)[0] ?? null,
+  );
+  /** Aviso según la cantidad elegida: cuántas faltan para la promo, o que ya aplica. */
+  protected readonly avisoPromo = computed<{ texto: string; aplica: boolean } | null>(() => {
+    const p = this.promocion();
+    if (!p || !this.seccion()) return null;
+    const n = this.entradas();
+    if (n < p.cantidad_minima) {
+      const faltan = p.cantidad_minima - n;
+      return {
+        aplica: false,
+        texto: `Agregá ${faltan} entrada${faltan === 1 ? '' : 's'} más para el ${p.nombre} (${p.texto}).`,
+      };
+    }
+    const resto = p.cantidad_multiplo > 1 ? n % p.cantidad_multiplo : 0;
+    if (resto > 0) {
+      const faltan = p.cantidad_multiplo - resto;
+      return {
+        aplica: true,
+        texto: `${p.nombre} aplicado a ${n - resto} entradas. Agregá ${faltan} más para que aplique a todas.`,
+      };
+    }
+    return { aplica: true, texto: `${p.nombre} aplicado: ${p.texto}.` };
+  });
+
   constructor() {
     this.seo.pagina('Elegí tus entradas');
     effect(() => {
       const uuid = this.uuidFuncion();
       this.reiniciar();
       this.cargarSecciones(uuid);
+      this.cargarPromociones(uuid);
+    });
+  }
+
+  private cargarPromociones(uuidFuncion: string) {
+    this.promociones.set([]);
+    this.publico.promocionesFuncion(uuidFuncion).subscribe({
+      next: (res) => {
+        if (res.status === 'success') this.promociones.set(res.records ?? []);
+      },
+      error: () => this.promociones.set([]),
     });
   }
 

@@ -314,8 +314,15 @@
                     />
                     <span class="opcion__texto">
                       <strong>{{ p.nombre }}</strong>
+                      <small>{{ p.texto }}</small>
                       @if (p.detalle) {
                         <small>{{ p.detalle }}</small>
+                      }
+                      @if (promocionAutomatica() === p.id && idPromocion() === p.id) {
+                        <small class="opcion__auto" data-test="promo-automatica">
+                          <i class="pi pi-check-circle" aria-hidden="true"></i> Aplicada
+                          automáticamente por la cantidad de entradas
+                        </small>
                       }
                     </span>
                   </label>

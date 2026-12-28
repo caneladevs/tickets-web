@@ -59,6 +59,11 @@
                       @if (f.lugar) {
                         <small>{{ lugarFuncion(f) }}</small>
                       }
+                      @for (p of f.promociones; track p.id) {
+                        <small class="funcion__promo" data-test="promo">
+                          <i class="pi pi-tag" aria-hidden="true"></i> {{ p.texto }}
+                        </small>
+                      }
                     </span>
                     <i
                       class="funcion__check"
@@ -78,6 +83,26 @@
                   @if (f.cantidad_max > 0) {
                     <small>Hasta {{ f.cantidad_max }} entradas por compra</small>
                   }
+                </p>
+                @for (p of promociones(); track p.id) {
+                  <p class="comprar__promo" data-test="promo-elegida">
+                    <i class="pi pi-tag" aria-hidden="true"></i>
+                    <span>
+                      <strong>{{ p.nombre }}</strong>: {{ p.texto }}. Se aplica sola al pagar.
+                      @if (p.detalle) {
+                        <small>{{ p.detalle }}</small>
+                      }
+                    </span>
+                  </p>
+                }
+              }
+              @if (cuponPendiente(); as cupon) {
+                <p class="comprar__promo comprar__promo--cupon" data-test="cupon-pendiente">
+                  <i class="pi pi-ticket" aria-hidden="true"></i>
+                  <span>
+                    Tenés el cupón <strong>{{ cupon }}</strong>: lo aplicamos al completar la
+                    compra.
+                  </span>
                 </p>
               }
               <p-button

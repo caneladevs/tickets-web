@@ -15,6 +15,7 @@ import { ButtonModule } from 'primeng/button';
 import { ImageModule } from 'primeng/image';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
+import { guardarCuponPendiente, verCuponPendiente } from '../../shared/helpers/cupon-pendiente';
 import { alFallarImagen, urlImagen } from '../../shared/helpers/imagenes';
 import { EventoPublico, FuncionPublica } from '../../shared/models/publico.model';
 import { BrandService } from '../../shared/services/brand.service';
@@ -60,6 +61,8 @@ const ICONOS_REDES: Record<string, { icono: string; titulo: string }> = {
 export class EventoComponent {
   /** Slug del evento (`withComponentInputBinding`). */
   readonly enlace = input.required<string>();
+  /** `?cupon=CODIGO` de un link de promoción: se guarda y el checkout lo aplica solo. */
+  readonly cupon = input<string | undefined>();
 
   protected readonly brand = inject(BrandService);
   private readonly publico = inject(PublicoService);
@@ -135,10 +138,19 @@ export class EventoComponent {
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}`;
   });
 
+  /** Cupón que viene por link o quedó guardado en esta pestaña; se avisa en la ficha. */
+  protected readonly cuponPendiente = signal<string | null>(null);
+  /** Promociones abiertas de la función elegida, para el bloque de compra. */
+  protected readonly promociones = computed(() => this.funcion()?.promociones ?? []);
+
   constructor() {
     effect(() => {
       const enlace = this.enlace();
       this.cargar(enlace);
+    });
+    effect(() => {
+      guardarCuponPendiente(this.cupon());
+      this.cuponPendiente.set(verCuponPendiente());
     });
   }
 

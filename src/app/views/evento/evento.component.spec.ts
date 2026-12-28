@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
-import { EventoPublico, FuncionPublica } from '../../shared/models/publico.model';
+import { EventoPublico, FuncionPublica, PromocionPublica } from '../../shared/models/publico.model';
 import { EventoComponent, urlEmbebible } from './evento.component';
 
 const funcion = (n: number, extra: Partial<FuncionPublica> = {}): FuncionPublica => ({
@@ -18,6 +18,7 @@ const funcion = (n: number, extra: Partial<FuncionPublica> = {}): FuncionPublica
   carga_datos: false,
   reglamento_acepta: false,
   cantidad_max: 6,
+  promociones: [],
   lugar: {
     nombre: 'Teatro del Lago',
     direccion: 'Av. Argentina 1250',
@@ -27,6 +28,20 @@ const funcion = (n: number, extra: Partial<FuncionPublica> = {}): FuncionPublica
   },
   ...extra,
 });
+
+const PROMO_2X1: PromocionPublica = {
+  id: 37,
+  nombre: '2x1',
+  detalle: null,
+  texto: '2x1 llevando 2 entradas',
+  automatica: true,
+  requiere_codigo_rn: false,
+  cantidad_base: 2,
+  cantidad_multiplo: 2,
+  cantidad_minima: 2,
+  es_porcentaje: true,
+  monto: 50,
+};
 
 const EVENTO: EventoPublico = {
   uuid: 'ev-1',
@@ -116,6 +131,31 @@ describe('EventoComponent', () => {
     );
     comprar?.click();
     expect(router.navigate).toHaveBeenCalledWith(['/compra', 'f-3', 'ubicaciones']);
+  });
+
+  it('anuncia la promoción abierta de cada función y la de la función elegida', () => {
+    responder({ ...EVENTO, funciones: [funcion(2, { promociones: [PROMO_2X1] }), funcion(3)] });
+    const el = fixture.nativeElement as HTMLElement;
+    const etiquetas = el.querySelectorAll('[data-test="promo"]');
+    expect(etiquetas.length).toBe(1);
+    expect(etiquetas[0].textContent).toContain('2x1 llevando 2 entradas');
+    expect(el.querySelector('[data-test="promo-elegida"]')?.textContent).toContain(
+      'Se aplica sola',
+    );
+    el.querySelectorAll<HTMLButtonElement>('.funcion')[1].click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-test="promo-elegida"]')).toBeNull();
+  });
+
+  it('guarda el cupón que llega por link y lo anuncia en la ficha', () => {
+    sessionStorage.clear();
+    fixture.componentRef.setInput('cupon', 'socios25');
+    fixture.detectChanges();
+    responder();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(sessionStorage.getItem('tickets.cupon')).toBe('SOCIOS25');
+    expect(el.querySelector('[data-test="cupon-pendiente"]')?.textContent).toContain('SOCIOS25');
+    sessionStorage.clear();
   });
 
   it('muestra el aviso cuando no hay funciones con venta', () => {

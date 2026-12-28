@@ -5,6 +5,7 @@ import {
   EventoAnterior,
   EventoHome,
   EventoPublico,
+  PromocionPublica,
   SeccionPublica,
   StatsPublicas,
 } from '../models/publico.model';
@@ -42,6 +43,15 @@ export class PublicoService {
       {
         silencioso: true,
       },
+    );
+  }
+
+  /** Promociones abiertas de una función: las que se anuncian y se aplican solas. */
+  promocionesFuncion(uuidFuncion: string): Observable<ApiResponse<PromocionPublica[]>> {
+    return this.server.get<PromocionPublica[]>(
+      `publico/funcion/${uuidFuncion}/promociones`,
+      undefined,
+      { silencioso: true },
     );
   }
 

@@ -389,3 +389,8 @@
     line-height: 1.5;
   }
 }
+
+.opcion__auto {
+  color: var(--p-primary-700, var(--p-primary-color)) !important;
+  font-weight: 600;
+}

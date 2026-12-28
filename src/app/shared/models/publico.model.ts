@@ -54,6 +54,26 @@ export interface LugarFuncion {
   lng: string | null;
 }
 
+/**
+ * Promoción abierta de una función (`GET publico/funcion/:uuid/promociones` y `funciones[].promociones`
+ * de la ficha): sin validación, ofrecida en web. La web la anuncia y el checkout la aplica solo.
+ */
+export interface PromocionPublica {
+  id: number;
+  nombre: string;
+  detalle: string | null;
+  /** Texto listo para mostrar, armado por la API: "2x1 llevando 2 entradas". */
+  texto: string;
+  automatica: boolean;
+  requiere_codigo_rn: boolean;
+  cantidad_base: number;
+  cantidad_multiplo: number;
+  /** Desde cuántas entradas aplica. */
+  cantidad_minima: number;
+  es_porcentaje: boolean;
+  monto: number;
+}
+
 /** Función de la ficha pública (activa y futura). */
 export interface FuncionPublica extends Omit<FuncionResumen, 'lugar'> {
   fecha_hasta: string | null;
@@ -65,6 +85,8 @@ export interface FuncionPublica extends Omit<FuncionResumen, 'lugar'> {
   /** Máximo de entradas por venta web; 0 = sin límite. */
   cantidad_max: number;
   lugar: LugarFuncion | null;
+  /** Promociones abiertas que se aplican solas en el checkout. */
+  promociones: PromocionPublica[];
 }
 
 /** Ficha pública (`GET publico/evento/:enlace`). */
