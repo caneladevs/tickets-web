@@ -77,17 +77,17 @@
         <app-card-evento-anterior [evento]="evento" role="listitem" />
       }
     </div>
-    @if (hayMasAnteriores()) {
-      <div class="anteriores__mas">
-        <p-button
-          [label]="mostrarTodosAnteriores() ? 'Ver menos' : 'Ver más'"
-          [text]="true"
-          [icon]="mostrarTodosAnteriores() ? 'pi pi-angle-up' : 'pi pi-angle-down'"
-          iconPos="right"
-          (onClick)="alternarAnteriores()"
-        />
-      </div>
-    }
+    <div class="anteriores__mas">
+      <a
+        routerLink="/eventos-anteriores"
+        pButton
+        [text]="true"
+        icon="pi pi-angle-right"
+        iconPos="right"
+        label="Ver todos los eventos anteriores"
+        data-test="ver-anteriores"
+      ></a>
+    </div>
   </section>
 }
 

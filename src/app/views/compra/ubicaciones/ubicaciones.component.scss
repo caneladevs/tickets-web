@@ -80,6 +80,33 @@
     background: none;
   }
 
+  /* Lista de espera bajo una sección general agotada: aviso de estado o botón para anotarse. */
+  &__espera {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.35rem 0 0 1rem;
+    font-size: 0.875rem;
+    color: var(--p-text-muted-color);
+
+    &--boton {
+      padding: 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--p-primary-color);
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        text-decoration: underline;
+        outline: none;
+      }
+    }
+  }
+
   &__nombre,
   &__precio {
     display: grid;

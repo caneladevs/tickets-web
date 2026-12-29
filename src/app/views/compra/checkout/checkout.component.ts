@@ -379,6 +379,8 @@ export class CheckoutComponent {
     void this.aplicar();
   }
 
+  protected sufijoCuota = sufijoCuota;
+
   protected elegirCuota(cuota: CuotaCheckout): void {
     if (this.ocupado() || this.idCuota() === cuota.id) return;
     this.idCuota.set(cuota.id);
@@ -718,4 +720,20 @@ export class CheckoutComponent {
   ): void {
     this.messages.add({ severity, summary, detail, life });
   }
+}
+
+/**
+ * Lo que sigue a "N cuotas de $X" en el selector y en el resumen: " sin interés", " (recargo 10%)"
+ * o " (con interés)" cuando el recargo es un importe fijo. Vacío para un pago.
+ */
+export function sufijoCuota(cuota: CuotaCheckout): string {
+  if (cuota.cantidad <= 1) return '';
+  if (cuota.sin_interes) return ' sin interés';
+  if (cuota.recargo_porcentaje !== null && cuota.recargo_porcentaje !== undefined) {
+    const valor = Number.isInteger(cuota.recargo_porcentaje)
+      ? String(cuota.recargo_porcentaje)
+      : cuota.recargo_porcentaje.toFixed(2).replace('.', ',');
+    return ` (recargo ${valor}%)`;
+  }
+  return ' (con interés)';
 }

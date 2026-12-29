@@ -1,0 +1,47 @@
+.anteriores {
+  padding-top: 1.5rem;
+  padding-bottom: 2rem;
+}
+
+.anteriores__volver {
+  margin-bottom: 1rem;
+  font-size: 0.9375rem;
+
+  a {
+    color: var(--p-primary-color);
+    text-decoration: none;
+  }
+}
+
+.anteriores__eyebrow {
+  display: block;
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--p-text-muted-color);
+}
+
+.anteriores__titulo {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 1.75rem;
+}
+
+.anteriores__cantidad,
+.anteriores__vacio {
+  margin: 0 0 1rem;
+  color: var(--p-text-muted-color);
+}
+
+.anteriores__grilla {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, 1fr);
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

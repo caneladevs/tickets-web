@@ -488,9 +488,8 @@
                             } @else {
                               <strong
                                 >{{ c.cantidad }} cuotas de
-                                {{
-                                  c.monto_cuota | currency: 'ARS' : 'symbol-narrow' : '1.2-2'
-                                }}</strong
+                                {{ c.importe_cuota | currency: 'ARS' : 'symbol-narrow' : '1.2-2'
+                                }}{{ sufijoCuota(c) }}</strong
                               >
                             }
                             <small>
@@ -568,11 +567,16 @@
             <dt>Total</dt>
             <dd data-test="total">{{ total() | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</dd>
           </div>
-          @if (cuota() && cuota()!.cantidad > 1) {
-            <div class="resumen__cuotas">
-              <dt>{{ cuota()!.cantidad }} cuotas de</dt>
-              <dd>{{ cuota()!.monto_cuota | currency: 'ARS' : 'symbol-narrow' : '1.2-2' }}</dd>
-            </div>
+          @if (cuota(); as c) {
+            @if (c.cantidad > 1) {
+              <div class="resumen__cuotas" data-test="resumen-cuotas">
+                <dt>{{ c.cantidad }} cuotas de</dt>
+                <dd>
+                  {{ c.importe_cuota | currency: 'ARS' : 'symbol-narrow' : '1.2-2'
+                  }}{{ sufijoCuota(c) }}
+                </dd>
+              </div>
+            }
           }
         </dl>
 

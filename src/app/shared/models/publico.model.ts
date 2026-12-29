@@ -24,6 +24,8 @@ export interface EventoHome {
   carga_datos: boolean;
   cantidad_funciones: number;
   proxima_funcion: FuncionResumen | null;
+  /** Mejor anuncio de cuotas entre sus funciones ("Hasta 3 cuotas sin interés con Nave"); null sin cuotas. */
+  cuotas_texto?: string | null;
   imagenes: {
     home: string | null;
     slider: string | null;
@@ -74,6 +76,33 @@ export interface PromocionPublica {
   monto: number;
 }
 
+/** Cuota que una forma de pago ofrece en la web, resumida para anunciarla antes de comprar. */
+export interface CuotaOfrecida {
+  cantidad: number;
+  /** Sin recargo (monto 0 o variación de descuento). */
+  sin_interes: boolean;
+  /** Recargo porcentual (0..100); null si no hay recargo o es un importe fijo. */
+  recargo_porcentaje: number | null;
+  /** Recargo fijo en pesos; null si no hay recargo o es porcentual. */
+  recargo_monto: number | null;
+}
+
+export interface CuotasPorFormaPago {
+  id_forma_pago: number;
+  nombre: string;
+  cuotas: CuotaOfrecida[];
+}
+
+/** Cuotas que ofrecen las formas de pago web de una función (`funciones[].cuotas` de la ficha). */
+export interface CuotasOfrecidas {
+  maximo_sin_interes: number | null;
+  maximo_con_recargo: number | null;
+  /** Solo formas de pago con alguna cuota mayor a 1. */
+  por_forma_pago: CuotasPorFormaPago[];
+  /** "Hasta 3 cuotas sin interés con Nave" / "Hasta 12 cuotas con Mercado Pago (con interés)" / null. */
+  texto: string | null;
+}
+
 /** Función de la ficha pública (activa y futura). */
 export interface FuncionPublica extends Omit<FuncionResumen, 'lugar'> {
   fecha_hasta: string | null;
@@ -94,6 +123,8 @@ export interface FuncionPublica extends Omit<FuncionResumen, 'lugar'> {
   lugar: LugarFuncion | null;
   /** Promociones abiertas que se aplican solas en el checkout. */
   promociones: PromocionPublica[];
+  /** Cuotas de las formas de pago web, con su texto para anunciar. */
+  cuotas?: CuotasOfrecidas;
 }
 
 export type EstadoVentaSeccion = 'disponible' | 'proximamente' | 'cerrada';
@@ -125,6 +156,8 @@ export interface EventoPublico {
   redes: Record<string, string | null>;
   categoria: string | null;
   productor: string | null;
+  /** Evento en estado Finalizado: se muestra en solo lectura, sin funciones ni compra. */
+  finalizado?: boolean;
   /** Rutas relativas por tipo: encabezado, galeria, home, logo, slider, encabezado_mail. */
   imagenes: Record<string, string[]>;
   funciones: FuncionPublica[];

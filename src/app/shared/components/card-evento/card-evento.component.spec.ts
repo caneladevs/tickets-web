@@ -45,6 +45,21 @@ describe('CardEventoComponent', () => {
     expect(el.textContent).toContain('Comprá tus entradas');
   });
 
+  it('anuncia las cuotas cuando el evento las ofrece y no muestra nada si no', () => {
+    fixture.componentRef.setInput('evento', {
+      ...EVENTO,
+      cuotas_texto: 'Hasta 3 cuotas sin interés con Nave',
+    });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-test="cuotas"]')?.textContent).toContain(
+      'Hasta 3 cuotas sin interés con Nave',
+    );
+    fixture.componentRef.setInput('evento', { ...EVENTO, cuotas_texto: null });
+    fixture.detectChanges();
+    expect(el.querySelector('[data-test="cuotas"]')).toBeNull();
+  });
+
   it('sin imagen usa la imagen por defecto y con carga_datos vende bonos', () => {
     fixture.componentRef.setInput('evento', {
       ...EVENTO,

@@ -1,0 +1,129 @@
+<section class="contenido aviso">
+  @switch (vista()) {
+    @case ('cargando') {
+      <div class="tarjeta" aria-busy="true">
+        <p-skeleton shape="circle" size="4rem" />
+        <p-skeleton height="1.75rem" width="60%" />
+        <p-skeleton height="1rem" width="80%" />
+      </div>
+    }
+    @case ('error') {
+      <div class="tarjeta" data-test="error">
+        <i class="pi pi-times-circle tarjeta__icono tarjeta__icono--error" aria-hidden="true"></i>
+        <h1>No encontramos el aviso</h1>
+        <p>{{ error() }}</p>
+        <p>Fijate que hayas ingresado con la misma cuenta con la que te anotaste.</p>
+        <div class="acciones">
+          <p-button
+            label="Mis listas de espera"
+            routerLink="/mi-perfil/lista-espera"
+            severity="secondary"
+          />
+          <p-button label="Volver al inicio" routerLink="/" [text]="true" />
+        </div>
+      </div>
+    }
+    @case ('vigente') {
+      @let a = aviso()!;
+      <div class="tarjeta tarjeta--ok" data-test="vigente">
+        <i class="pi pi-bell tarjeta__icono tarjeta__icono--ok" aria-hidden="true"></i>
+        <h1>¡Se liberaron lugares!</h1>
+        <p data-test="plazo">
+          Tenés hasta las <strong>{{ a.fechaVenceAvisoString }} hs</strong> para comprar
+          <strong>{{ a.cantidad }} {{ a.cantidad === 1 ? 'entrada' : 'entradas' }}</strong> en
+          <strong>{{ a.seccionString }}</strong>. Pasado ese horario, el lugar vuelve a ofrecerse al
+          resto de la lista.
+        </p>
+        <dl class="resumen">
+          <div>
+            <dt>Evento</dt>
+            <dd>{{ a.eventoString }}</dd>
+          </div>
+          <div>
+            <dt>Función</dt>
+            <dd>{{ a.funcionString }} hs</dd>
+          </div>
+          <div>
+            <dt>Sección</dt>
+            <dd>{{ a.seccionString }}</dd>
+          </div>
+          <div>
+            <dt>Entradas</dt>
+            <dd>{{ a.cantidad }}</dd>
+          </div>
+        </dl>
+        @if (ventaEnCurso() !== null) {
+          <div class="acciones">
+            <p-button
+              label="Ir a mi compra en curso"
+              icon="pi pi-arrow-right"
+              iconPos="right"
+              (onClick)="irACompraEnCurso()"
+              data-test="ir-en-curso"
+            />
+          </div>
+        } @else {
+          <div class="acciones">
+            <p-button
+              label="Comprar mis entradas"
+              icon="pi pi-arrow-right"
+              iconPos="right"
+              [loading]="reservando()"
+              (onClick)="comprar()"
+              data-test="comprar"
+            />
+          </div>
+        }
+        <p class="aviso__nota">
+          Al reservar tenés unos minutos para completar el pago; el tiempo exacto se muestra en el
+          checkout.
+        </p>
+      </div>
+    }
+    @case ('vencido') {
+      @let a = aviso()!;
+      <div class="tarjeta" data-test="vencido">
+        <i class="pi pi-clock tarjeta__icono tarjeta__icono--pendiente" aria-hidden="true"></i>
+        <h1>Este aviso ya no está vigente</h1>
+        <p>
+          @if (a.fechaVenceAvisoString) {
+            El plazo para comprar venció el {{ a.fechaVenceAvisoString }} hs y el lugar volvió a
+            ofrecerse al resto de la lista.
+          } @else {
+            El aviso fue dado de baja o ya no corresponde.
+          }
+          Si todavía te interesa, podés anotarte de nuevo desde la función.
+        </p>
+        <div class="acciones">
+          @if (enlaceEvento(); as enlace) {
+            <a
+              pButton
+              label="Ver el evento"
+              icon="pi pi-ticket"
+              [routerLink]="['/evento', enlace]"
+              data-test="ver-evento"
+            ></a>
+          } @else {
+            <p-button label="Ver eventos" icon="pi pi-ticket" routerLink="/" />
+          }
+          <p-button
+            label="Mis listas de espera"
+            routerLink="/mi-perfil/lista-espera"
+            severity="secondary"
+            [outlined]="true"
+          />
+        </div>
+      </div>
+    }
+    @case ('comprado') {
+      <div class="tarjeta tarjeta--ok" data-test="comprado">
+        <i class="pi pi-check-circle tarjeta__icono tarjeta__icono--ok" aria-hidden="true"></i>
+        <h1>Ya usaste este aviso</h1>
+        <p>La compra que hiciste con este link ya está registrada. Podés verla en tus compras.</p>
+        <div class="acciones">
+          <p-button label="Ir a mis compras" routerLink="/mi-perfil/compras" />
+        </div>
+      </div>
+    }
+  }
+</section>

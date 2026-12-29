@@ -9,7 +9,14 @@
       />
       <div class="evento__portada-velo">
         <div class="contenido">
-          @if (ev.categoria) {
+          @if (ev.finalizado) {
+            <p-tag
+              value="Evento finalizado"
+              severity="secondary"
+              class="evento__categoria"
+              data-test="finalizado"
+            />
+          } @else if (ev.categoria) {
             <p-tag [value]="ev.categoria" severity="contrast" class="evento__categoria" />
           }
           <h1 class="evento__nombre">{{ ev.nombre }}</h1>
@@ -64,6 +71,11 @@
                           <i class="pi pi-tag" aria-hidden="true"></i> {{ p.texto }}
                         </small>
                       }
+                      @if (f.cuotas?.texto; as cuotas) {
+                        <small class="funcion__promo" data-test="cuotas">
+                          <i class="pi pi-credit-card" aria-hidden="true"></i> {{ cuotas }}
+                        </small>
+                      }
                       @if (f.estado_venta === 'cerrada') {
                         <small class="funcion__estado" data-test="estado-venta">
                           <i class="pi pi-lock" aria-hidden="true"></i> Venta web cerrada
@@ -107,6 +119,19 @@
                   </p>
                 }
               }
+              @if (cuotas(); as c) {
+                <div class="comprar__promo comprar__cuotas" data-test="cuotas-elegida">
+                  <i class="pi pi-credit-card" aria-hidden="true"></i>
+                  <span>
+                    <strong>{{ c.texto }}</strong>
+                    <ul class="comprar__cuotas-lista">
+                      @for (fp of c.por_forma_pago; track fp.id_forma_pago) {
+                        <li>{{ fp.nombre }}: {{ describirCuotas(fp.cuotas) }}</li>
+                      }
+                    </ul>
+                  </span>
+                </div>
+              }
               @if (cuponPendiente(); as cupon) {
                 <p class="comprar__promo comprar__promo--cupon" data-test="cupon-pendiente">
                   <i class="pi pi-ticket" aria-hidden="true"></i>
@@ -127,7 +152,11 @@
           } @else {
             <div class="caja__vacio" role="status">
               <i class="pi pi-info-circle" aria-hidden="true"></i>
-              <p>Este evento no tiene funciones con venta abierta por el momento.</p>
+              @if (ev.finalizado) {
+                <p>Este evento ya finalizó. Mirá los <a routerLink="/home">próximos eventos</a>.</p>
+              } @else {
+                <p>Este evento no tiene funciones con venta abierta por el momento.</p>
+              }
             </div>
           }
         </section>

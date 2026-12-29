@@ -12,6 +12,12 @@ export interface CuotaCheckout {
   variacion: number;
   total: number;
   monto_cuota: number;
+  /** Importe de cada cuota (igual a `monto_cuota`), para "3 cuotas de $X". */
+  importe_cuota: number;
+  /** Sin recargo: monto 0 o variación de descuento. */
+  sin_interes: boolean;
+  /** Recargo porcentual (0..100) si la cuota lo cobra así; null si no hay recargo o es fijo. */
+  recargo_porcentaje: number | null;
 }
 
 export interface FormaPagoCheckout {

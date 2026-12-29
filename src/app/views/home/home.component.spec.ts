@@ -122,17 +122,13 @@ describe('HomeComponent', () => {
     expect(el.textContent).toContain('No pudimos cargar los eventos');
   });
 
-  it('limita los eventos anteriores y los expande con "Ver más"', () => {
+  it('limita los eventos anteriores y enlaza a la página con todos', () => {
     const lista = Array.from({ length: ANTERIORES_INICIALES + 3 }, (_, i) => anterior(i));
     responder([evento(1)], lista);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelectorAll('app-card-evento-anterior').length).toBe(ANTERIORES_INICIALES);
-    const boton = Array.from(el.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Ver más'),
-    );
-    expect(boton).toBeDefined();
-    boton?.click();
-    fixture.detectChanges();
-    expect(el.querySelectorAll('app-card-evento-anterior').length).toBe(lista.length);
+    const enlace = el.querySelector<HTMLAnchorElement>('[data-test="ver-anteriores"]');
+    expect(enlace?.textContent).toContain('Ver todos los eventos anteriores');
+    expect(enlace?.getAttribute('href')).toBe('/eventos-anteriores');
   });
 });

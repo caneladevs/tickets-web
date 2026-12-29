@@ -43,7 +43,6 @@ export class HomeComponent {
   protected readonly errorEventos = signal(false);
   protected readonly anteriores = signal<EventoAnterior[]>([]);
   protected readonly stats = signal<StatsPublicas | null>(null);
-  protected readonly mostrarTodosAnteriores = signal(false);
 
   /** Banners del slider: la imagen `slider` de cada evento (o `home` si no tiene). */
   protected readonly banners = computed<Banner[]>(() =>
@@ -52,13 +51,9 @@ export class HomeComponent {
       return imagen ? [{ imagen, alt: e.nombre, enlace: e.enlace }] : [];
     }),
   );
+  /** La home muestra los últimos; la página de eventos anteriores los trae todos. */
   protected readonly anterioresVisibles = computed(() =>
-    this.mostrarTodosAnteriores()
-      ? this.anteriores()
-      : this.anteriores().slice(0, ANTERIORES_INICIALES),
-  );
-  protected readonly hayMasAnteriores = computed(
-    () => this.anteriores().length > ANTERIORES_INICIALES,
+    this.anteriores().slice(0, ANTERIORES_INICIALES),
   );
   protected readonly esqueletos = [0, 1, 2, 3];
 
@@ -78,10 +73,6 @@ export class HomeComponent {
       next: (res) => this.stats.set(res.status === 'success' ? res.records : null),
       error: () => this.stats.set(null),
     });
-  }
-
-  protected alternarAnteriores(): void {
-    this.mostrarTodosAnteriores.update((v) => !v);
   }
 
   private fallo(): void {

@@ -4,9 +4,14 @@
       <h1>Mi perfil</h1>
       <p>{{ email() }}</p>
     </div>
-    <a routerLink="/mi-perfil/compras" class="perfil__link">
-      <i class="pi pi-ticket" aria-hidden="true"></i> Mis compras
-    </a>
+    <nav class="perfil__links" aria-label="Mi cuenta">
+      <a routerLink="/mi-perfil/compras" class="perfil__link">
+        <i class="pi pi-ticket" aria-hidden="true"></i> Mis compras
+      </a>
+      <a routerLink="/mi-perfil/lista-espera" class="perfil__link">
+        <i class="pi pi-hourglass" aria-hidden="true"></i> Mis listas de espera
+      </a>
+    </nav>
   </header>
 
   @if (perfilIncompleto()) {

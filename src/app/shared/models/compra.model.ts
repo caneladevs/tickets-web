@@ -15,6 +15,8 @@ export interface ReservaDto {
   codigo_rn?: string | null;
   /** Cupón que desbloquea una sección oculta; el checkout lo aplica como promoción. */
   codigo_cupon?: string | null;
+  /** Token del aviso de lista de espera: permite reservar el cupo apartado aunque figure agotada. */
+  token_lista_espera?: string | null;
 }
 
 /** Respuesta de la reserva: la venta recién creada (estado Creada; `vence` lo fija la API según el evento o el parámetro VENTA_RESERVA_MIN). */

@@ -1,0 +1,31 @@
+<section class="contenido anteriores">
+  <nav class="anteriores__volver" aria-label="Volver">
+    <a routerLink="/home"><i class="pi pi-arrow-left" aria-hidden="true"></i> Volver al inicio</a>
+  </nav>
+  <span class="anteriores__eyebrow">Ya pasaron por acá</span>
+  <h1 class="anteriores__titulo">Eventos anteriores</h1>
+
+  @if (cargando()) {
+    <div class="anteriores__grilla" aria-busy="true">
+      @for (i of esqueletos; track i) {
+        <p-skeleton height="14rem" borderRadius="0.75rem" />
+      }
+    </div>
+  } @else if (error()) {
+    <p class="anteriores__vacio" data-test="error">
+      No pudimos cargar los eventos anteriores.
+      <p-button label="Reintentar" [text]="true" (onClick)="cargar()" />
+    </p>
+  } @else if (!eventos().length) {
+    <p class="anteriores__vacio" data-test="vacio">Todavía no hay eventos finalizados.</p>
+  } @else {
+    <p class="anteriores__cantidad" data-test="cantidad">
+      {{ eventos().length }} {{ eventos().length === 1 ? 'evento' : 'eventos' }}
+    </p>
+    <div class="anteriores__grilla" role="list">
+      @for (evento of eventos(); track evento.uuid) {
+        <app-card-evento-anterior [evento]="evento" role="listitem" />
+      }
+    </div>
+  }
+</section>

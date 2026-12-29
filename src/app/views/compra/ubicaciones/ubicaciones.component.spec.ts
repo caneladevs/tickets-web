@@ -12,6 +12,7 @@ import { MapaSeccionPublico, VentaWeb } from '../../../shared/models/compra.mode
 import { PromocionPublica, SeccionPublica } from '../../../shared/models/publico.model';
 import { AnalyticsService } from '../../../shared/services/analytics.service';
 import { CompraService } from '../../../shared/services/compra.service';
+import { ListaEsperaService } from '../../../shared/services/lista-espera.service';
 import { PublicoService } from '../../../shared/services/publico.service';
 import { UbicacionesComponent } from './ubicaciones.component';
 
@@ -81,6 +82,7 @@ describe('UbicacionesComponent', () => {
     activa: vi.fn(),
     cancelar: vi.fn(),
   };
+  const listaEspera = { mias: vi.fn(), anotar: vi.fn() };
   const analytics = { seleccionarUbicaciones: vi.fn() };
   const messages = { add: vi.fn() };
 
@@ -95,6 +97,7 @@ describe('UbicacionesComponent', () => {
     publico.seccionesFuncion.mockReturnValue(of(ok(secciones)));
     publico.promocionesFuncion.mockReturnValue(of(ok(promociones)));
     compra.mapaSeccion.mockReturnValue(of(ok(MAPA)));
+    listaEspera.mias.mockReturnValue(of(ok([])));
     TestBed.configureTestingModule({
       imports: [UbicacionesComponent],
       providers: [
@@ -103,6 +106,7 @@ describe('UbicacionesComponent', () => {
         { provide: LOCALE_ID, useValue: 'es-AR' },
         { provide: PublicoService, useValue: publico },
         { provide: CompraService, useValue: compra },
+        { provide: ListaEsperaService, useValue: listaEspera },
         { provide: AnalyticsService, useValue: analytics },
         { provide: MessageService, useValue: messages },
       ],
@@ -271,6 +275,61 @@ describe('UbicacionesComponent', () => {
       uuid_seccion: 's-3',
       cantidad: 3,
     });
+  });
+
+  it('en una sección general agotada ofrece "Avisarme si se libera" y se anota con la cantidad', async () => {
+    await crear([
+      seccion(1),
+      seccion(2, { disponible: false, disponibles: 0 }), // numerada: sin lista de espera
+      seccion(4, { tiene_ubicacion: false, disponible: false, disponibles: 0, cantidad_max: 4 }),
+    ]);
+    expect(el.querySelectorAll('[data-test="avisarme"]').length).toBe(1);
+    el.querySelector<HTMLButtonElement>('[data-test="avisarme"]')!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['dialogoListaEspera']()).toBe(true);
+    expect(fixture.componentInstance['maxListaEspera']()).toBe(4);
+    fixture.componentInstance['cantidadListaEspera'].set(2);
+    listaEspera.anotar.mockReturnValue(
+      of(
+        ok({
+          uuid: 'le-1',
+          cantidad: 2,
+          posicion: 3,
+          seccion: { uuid: 's-4', nombre: 'Sección 4' },
+          funcion: { uuid: 'f-1' },
+        }),
+      ),
+    );
+    await fixture.componentInstance['anotarme']();
+    fixture.detectChanges();
+    expect(listaEspera.anotar).toHaveBeenCalledWith({
+      uuid_funcion: 'f-1',
+      uuid_seccion: 's-4',
+      cantidad: 2,
+    });
+    expect(fixture.componentInstance['dialogoListaEspera']()).toBe(false);
+    expect(el.querySelector('[data-test="avisarme"]')).toBeNull();
+    expect(texto('[data-test="en-lista-espera"]')).toContain('puesto 3');
+  });
+
+  it('si la sección volvió a tener cupo al anotarse, cierra el diálogo y recarga las secciones', async () => {
+    await crear([seccion(4, { tiene_ubicacion: false, disponible: false, disponibles: 0 })]);
+    el.querySelector<HTMLButtonElement>('[data-test="avisarme"]')!.click();
+    listaEspera.anotar.mockReturnValue(
+      of({
+        status: 'error',
+        records: 400,
+        message: 'Todavía hay lugares',
+        code: 'SECCION_CON_CUPO',
+      } as ApiResponse<unknown>),
+    );
+    publico.seccionesFuncion.mockClear();
+    await fixture.componentInstance['anotarme']();
+    expect(fixture.componentInstance['dialogoListaEspera']()).toBe(false);
+    expect(publico.seccionesFuncion).toHaveBeenCalledTimes(1);
+    expect(messages.add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'info', summary: 'Hay lugares disponibles' }),
+    );
   });
 
   it('con VENTA_EN_CURSO abre el diálogo y permite continuar con la compra en curso', async () => {

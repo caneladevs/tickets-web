@@ -5,7 +5,7 @@ import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
 import { EventoPublico, FuncionPublica, PromocionPublica } from '../../shared/models/publico.model';
-import { EventoComponent, urlEmbebible } from './evento.component';
+import { EventoComponent, describirCuotas, urlEmbebible } from './evento.component';
 
 const funcion = (n: number, extra: Partial<FuncionPublica> = {}): FuncionPublica => ({
   uuid: `f-${n}`,
@@ -151,6 +151,49 @@ describe('EventoComponent', () => {
     expect(el.querySelector('[data-test="promo-elegida"]')).toBeNull();
   });
 
+  it('anuncia las cuotas de cada función y, para la elegida, el detalle por forma de pago', () => {
+    responder({
+      ...EVENTO,
+      funciones: [
+        funcion(2, {
+          cuotas: {
+            maximo_sin_interes: 3,
+            maximo_con_recargo: 6,
+            texto: 'Hasta 3 cuotas sin interés con Nave',
+            por_forma_pago: [
+              {
+                id_forma_pago: 5,
+                nombre: 'Nave',
+                cuotas: [
+                  { cantidad: 3, sin_interes: true, recargo_porcentaje: null, recargo_monto: null },
+                  { cantidad: 6, sin_interes: false, recargo_porcentaje: 10, recargo_monto: null },
+                ],
+              },
+            ],
+          },
+        }),
+        funcion(3, {
+          cuotas: {
+            maximo_sin_interes: null,
+            maximo_con_recargo: null,
+            texto: null,
+            por_forma_pago: [],
+          },
+        }),
+      ],
+    });
+    const el = fixture.nativeElement as HTMLElement;
+    const etiquetas = el.querySelectorAll('[data-test="cuotas"]');
+    expect(etiquetas.length).toBe(1);
+    expect(etiquetas[0].textContent).toContain('Hasta 3 cuotas sin interés con Nave');
+    const detalle = el.querySelector('[data-test="cuotas-elegida"]');
+    expect(detalle?.textContent).toContain('Hasta 3 cuotas sin interés con Nave');
+    expect(detalle?.textContent).toContain('Nave: 3 cuotas sin interés · 6 cuotas (recargo 10%)');
+    el.querySelectorAll<HTMLButtonElement>('.funcion')[1].click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-test="cuotas-elegida"]')).toBeNull();
+  });
+
   it('anuncia por sección "Próximamente desde" y "Venta cerrada", y los límites por compra', () => {
     responder({
       ...EVENTO,
@@ -245,5 +288,17 @@ describe('urlEmbebible', () => {
     expect(urlEmbebible('https://otro.com/video')).toBe('https://otro.com/video');
     expect(urlEmbebible('null')).toBeNull();
     expect(urlEmbebible('')).toBeNull();
+  });
+});
+
+describe('describirCuotas', () => {
+  it('describe cada cuota con su recargo porcentual, fijo o sin interés', () => {
+    expect(
+      describirCuotas([
+        { cantidad: 3, sin_interes: true, recargo_porcentaje: null, recargo_monto: null },
+        { cantidad: 6, sin_interes: false, recargo_porcentaje: 12.5, recargo_monto: null },
+        { cantidad: 12, sin_interes: false, recargo_porcentaje: null, recargo_monto: 1500 },
+      ]),
+    ).toBe('3 cuotas sin interés · 6 cuotas (recargo 12,50%) · 12 cuotas (recargo $1.500)');
   });
 });

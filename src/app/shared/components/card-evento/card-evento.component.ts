@@ -40,6 +40,12 @@ import { EventoHome } from '../../models/publico.model';
             {{ evento().cantidad_funciones }} funciones disponibles
           </p>
         }
+        @if (evento().cuotas_texto; as cuotas) {
+          <p class="tarjeta__cuotas" data-test="cuotas">
+            <i class="pi pi-credit-card" aria-hidden="true"></i>
+            <span>{{ cuotas }}</span>
+          </p>
+        }
       </div>
       <p-button
         [label]="etiquetaBoton()"
@@ -107,6 +113,18 @@ import { EventoHome } from '../../models/publico.model';
     }
     .tarjeta__dato--suave {
       font-size: 0.8125rem;
+    }
+    .tarjeta__cuotas {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      margin: 0.375rem 0 0;
+      padding: 0.25rem 0.625rem;
+      border-radius: 999px;
+      background: var(--p-primary-50, var(--p-highlight-background));
+      color: var(--p-primary-800, var(--p-highlight-color));
+      font-size: 0.8125rem;
+      font-weight: 600;
     }
     p-button {
       display: block;

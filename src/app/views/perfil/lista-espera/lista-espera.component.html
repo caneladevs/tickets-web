@@ -1,0 +1,89 @@
+<section class="contenido espera">
+  <header class="espera__cabecera">
+    <div>
+      <h1>Mis listas de espera</h1>
+      <p>Las secciones agotadas en las que pediste que te avisemos si se libera cupo.</p>
+    </div>
+    <a routerLink="/mi-perfil" class="espera__link">
+      <i class="pi pi-user" aria-hidden="true"></i> Mi perfil
+    </a>
+  </header>
+
+  @if (error(); as mensaje) {
+    <p-message severity="error" icon="pi pi-exclamation-circle" role="alert">{{
+      mensaje
+    }}</p-message>
+  }
+
+  @if (cargando()) {
+    <ul class="espera__lista" aria-busy="true" aria-label="Cargando listas de espera">
+      @for (i of [1, 2]; track i) {
+        <li class="anotacion anotacion--skeleton">
+          <p-skeleton height="1.25rem" width="60%" />
+          <p-skeleton height="1rem" width="40%" />
+        </li>
+      }
+    </ul>
+  } @else if (!listas().length && !error()) {
+    <div class="espera__vacio">
+      <i class="pi pi-hourglass" aria-hidden="true"></i>
+      <h2>No estás en ninguna lista de espera</h2>
+      <p>
+        Cuando una sección general esté agotada vas a poder pedir que te avisemos si se libera cupo.
+      </p>
+      <a routerLink="/home" class="espera__link">Ver eventos</a>
+    </div>
+  } @else {
+    <ul class="espera__lista">
+      @for (l of listas(); track l.uuid) {
+        <li class="anotacion" [attr.data-uuid]="l.uuid">
+          <div class="anotacion__texto">
+            <strong class="anotacion__evento">{{ l.eventoString }}</strong>
+            <span class="anotacion__detalle">{{ l.funcionString }} hs · {{ l.seccionString }}</span>
+            <span class="anotacion__detalle">
+              {{ l.cantidad }} {{ l.cantidad === 1 ? 'entrada' : 'entradas' }} · anotado el
+              {{ l.createdAtString }}
+            </span>
+            @if (l.id_estado === AVISADO) {
+              <span class="anotacion__aviso" data-test="aviso">
+                <i class="pi pi-bell" aria-hidden="true"></i>
+                Se liberaron lugares: tenés hasta las {{ l.fechaVenceAvisoString }} hs para comprar.
+              </span>
+            } @else if (l.posicion) {
+              <span class="anotacion__detalle" data-test="puesto"
+                >Puesto {{ l.posicion }} en la cola</span
+              >
+            }
+          </div>
+          <div class="anotacion__lado">
+            <p-tag
+              [value]="l.estadoString"
+              [severity]="l.id_estado === AVISADO ? 'success' : 'info'"
+            />
+            @if (l.id_estado === AVISADO && l.token) {
+              <a
+                pButton
+                label="Comprar"
+                icon="pi pi-arrow-right"
+                iconPos="right"
+                size="small"
+                [routerLink]="['/compra/lista-espera', l.token]"
+                data-test="comprar"
+              ></a>
+            }
+            <p-button
+              label="Quitarme"
+              icon="pi pi-times"
+              size="small"
+              severity="secondary"
+              [text]="true"
+              [loading]="quitando() === l.uuid"
+              (onClick)="quitar(l)"
+              data-test="quitar"
+            />
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

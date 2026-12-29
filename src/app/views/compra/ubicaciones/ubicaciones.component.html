@@ -72,6 +72,31 @@
                 <i class="pi pi-chevron-right" aria-hidden="true"></i>
               </span>
             </button>
+            @if (admiteListaEspera(s)) {
+              @if (anotacionEn(s); as anotacion) {
+                <p class="seccion__espera" data-test="en-lista-espera" role="status">
+                  <i class="pi pi-hourglass" aria-hidden="true"></i>
+                  @if (anotacion.posicion) {
+                    Estás en la lista de espera (puesto {{ anotacion.posicion }}, por
+                    {{ anotacion.cantidad }}
+                    {{ anotacion.cantidad === 1 ? 'entrada' : 'entradas' }}). Te avisamos por correo
+                    si se libera cupo.
+                  } @else {
+                    Te avisamos: tenés hasta las {{ anotacion.fechaVenceAvisoString }} hs para
+                    comprar desde el link del correo.
+                  }
+                </p>
+              } @else {
+                <button
+                  type="button"
+                  class="seccion__espera seccion__espera--boton"
+                  data-test="avisarme"
+                  (click)="abrirListaEspera(s)"
+                >
+                  <i class="pi pi-bell" aria-hidden="true"></i> Avisarme si se libera
+                </button>
+              }
+            }
           </li>
         }
       </ul>
@@ -251,5 +276,55 @@
       (onClick)="cancelarYReintentar()"
     />
     <p-button label="Continuar con la compra en curso" (onClick)="continuarEnCurso()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  header="Avisarme si se libera"
+  [visible]="dialogoListaEspera()"
+  (visibleChange)="dialogoListaEspera.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: 'min(92vw, 26rem)' }"
+>
+  @if (seccionListaEspera(); as s) {
+    <p>
+      <strong>{{ s.nombre }}</strong> está agotada. Si alguien cancela su compra o vence una
+      reserva, te mandamos un correo con un link para comprar antes que el resto.
+    </p>
+    <div class="field cantidad">
+      <label for="cantidad_lista_espera">¿Cuántas entradas querés?</label>
+      <p-inputnumber
+        inputId="cantidad_lista_espera"
+        [ngModel]="cantidadListaEspera()"
+        (ngModelChange)="cantidadListaEspera.set($event ?? 1)"
+        [min]="1"
+        [max]="maxListaEspera()"
+        [showButtons]="true"
+        buttonLayout="horizontal"
+        incrementButtonIcon="pi pi-plus"
+        decrementButtonIcon="pi pi-minus"
+        [inputStyle]="{ width: '4rem', textAlign: 'center' }"
+      />
+      <small>Te avisamos recién cuando se libere esa cantidad junta.</small>
+    </div>
+  }
+  <ng-template #footer>
+    <p-button
+      label="Volver"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="anotando()"
+      (onClick)="dialogoListaEspera.set(false)"
+    />
+    <p-button
+      label="Anotarme"
+      icon="pi pi-bell"
+      data-test="anotarme"
+      [loading]="anotando()"
+      (onClick)="anotarme()"
+    />
   </ng-template>
 </p-dialog>

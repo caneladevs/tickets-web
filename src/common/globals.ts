@@ -128,3 +128,11 @@ export const ORIGENES = { BOLETERIA: 1520, WEB: 1521 } as const;
 export const PRECIO_TIPOS = { BOLETERIA: 1540, WEB: 1541 } as const;
 export const CUPON_ESTADOS = { DISPONIBLE: 1560, AGOTADO: 1561, VENCIDO: 1562 } as const;
 export const ENVIO_ESTADOS = { PENDIENTE: 1580, ENVIADO: 1581, RETIRADO: 1582 } as const;
+/** Lista de espera de secciones generales agotadas (tic_lista_espera). */
+export const LISTA_ESPERA_ESTADOS = {
+  EN_ESPERA: 1730,
+  AVISADO: 1731,
+  COMPRO: 1732,
+  VENCIDO: 1733,
+  BAJA: 1734,
+} as const;

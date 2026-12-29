@@ -19,7 +19,7 @@ import { TagModule } from 'primeng/tag';
 import { guardarCuponPendiente, verCuponPendiente } from '../../shared/helpers/cupon-pendiente';
 import { fechaCorta } from '../../shared/helpers/fecha-corta';
 import { alFallarImagen, urlImagen } from '../../shared/helpers/imagenes';
-import { EventoPublico, FuncionPublica } from '../../shared/models/publico.model';
+import { CuotaOfrecida, EventoPublico, FuncionPublica } from '../../shared/models/publico.model';
 import { BrandService } from '../../shared/services/brand.service';
 import { PublicoService } from '../../shared/services/publico.service';
 
@@ -144,6 +144,13 @@ export class EventoComponent {
   protected readonly cuponPendiente = signal<string | null>(null);
   /** Promociones abiertas de la función elegida, para el bloque de compra. */
   protected readonly promociones = computed(() => this.funcion()?.promociones ?? []);
+  /** Cuotas de la función elegida, si alguna forma de pago web las ofrece. */
+  protected readonly cuotas = computed(() => {
+    const cuotas = this.funcion()?.cuotas;
+    return cuotas?.texto ? cuotas : null;
+  });
+
+  protected describirCuotas = describirCuotas;
 
   constructor() {
     effect(() => {
@@ -228,6 +235,33 @@ export class EventoComponent {
         error: () => void this.router.navigate(['/error']),
       });
   }
+}
+
+/**
+ * Cuotas de una forma de pago en una línea: "3 cuotas sin interés · 6 cuotas (recargo 10%)".
+ * Un recargo fijo se informa en pesos.
+ */
+export function describirCuotas(cuotas: CuotaOfrecida[]): string {
+  return cuotas
+    .map((c) => {
+      if (c.sin_interes) return `${c.cantidad} cuotas sin interés`;
+      if (c.recargo_porcentaje !== null) {
+        return `${c.cantidad} cuotas (recargo ${formatearPorcentaje(c.recargo_porcentaje)}%)`;
+      }
+      if (c.recargo_monto !== null) {
+        return `${c.cantidad} cuotas (recargo $${formatearPesos(c.recargo_monto)})`;
+      }
+      return `${c.cantidad} cuotas (con interés)`;
+    })
+    .join(' · ');
+}
+
+function formatearPorcentaje(valor: number): string {
+  return Number.isInteger(valor) ? String(valor) : valor.toFixed(2).replace('.', ',');
+}
+
+function formatearPesos(valor: number): string {
+  return new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(valor);
 }
 
 /** Algunos eventos viejos guardaron el texto 'null' en vez de vacío. */

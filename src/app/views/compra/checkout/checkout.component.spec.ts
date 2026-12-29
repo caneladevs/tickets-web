@@ -14,7 +14,7 @@ import { AnalyticsService } from '../../../shared/services/analytics.service';
 import { AuthService } from '../../../shared/services/auth.service';
 import { CheckoutService } from '../../../shared/services/checkout.service';
 import { CompraService } from '../../../shared/services/compra.service';
-import { CheckoutComponent } from './checkout.component';
+import { CheckoutComponent, sufijoCuota } from './checkout.component';
 
 registerLocaleData(localeEsAr);
 
@@ -135,8 +135,26 @@ const opciones = (extra: Partial<OpcionesCheckout> = {}): OpcionesCheckout => ({
       logoUrl: '/api/uploads/tic_forma_pago/mp.png',
       contado: { total: 2200 },
       cuotas: [
-        { id: 101, cantidad: 1, variacion: 0, total: 2200, monto_cuota: 2200 },
-        { id: 102, cantidad: 3, variacion: 220, total: 2420, monto_cuota: 806.67 },
+        {
+          id: 101,
+          cantidad: 1,
+          variacion: 0,
+          total: 2200,
+          monto_cuota: 2200,
+          importe_cuota: 2200,
+          sin_interes: true,
+          recargo_porcentaje: null,
+        },
+        {
+          id: 102,
+          cantidad: 3,
+          variacion: 220,
+          total: 2420,
+          monto_cuota: 806.67,
+          importe_cuota: 806.67,
+          sin_interes: false,
+          recargo_porcentaje: 10,
+        },
       ],
     },
   ],
@@ -247,6 +265,7 @@ describe('CheckoutComponent', () => {
     expect(cuotas.length).toBe(2);
     expect(cuotas[1].textContent).toContain('3 cuotas de');
     expect(cuotas[1].textContent).toContain('806,67');
+    expect(cuotas[1].textContent).toContain('(recargo 10%)');
     expect(checkout.completar).toHaveBeenCalledWith(
       'v-1',
       expect.objectContaining({ id_forma_pago: 4, id_cuota: 101 }),
@@ -261,6 +280,11 @@ describe('CheckoutComponent', () => {
       expect.objectContaining({ id_forma_pago: 4, id_cuota: 102 }),
     );
     expect(el.querySelector('[data-test="total"]')?.textContent).toContain('2.420');
+    // el resumen repite la elección con el importe por cuota y el recargo
+    const resumen = el.querySelector('[data-test="resumen-cuotas"]');
+    expect(resumen?.textContent).toContain('3 cuotas de');
+    expect(resumen?.textContent).toContain('806,67');
+    expect(resumen?.textContent).toContain('(recargo 10%)');
   });
 
   it('aplica un cupón mandándolo a completar y muestra el error si no existe', async () => {
@@ -564,5 +588,26 @@ describe('CheckoutComponent', () => {
         ],
       }),
     );
+  });
+});
+
+describe('sufijoCuota', () => {
+  const base = { id: 1, variacion: 0, total: 100, monto_cuota: 100, importe_cuota: 100 };
+  it('"sin interés", "(recargo N%)" o "(con interés)"; nada para un pago', () => {
+    expect(sufijoCuota({ ...base, cantidad: 1, sin_interes: true, recargo_porcentaje: null })).toBe(
+      '',
+    );
+    expect(sufijoCuota({ ...base, cantidad: 3, sin_interes: true, recargo_porcentaje: null })).toBe(
+      ' sin interés',
+    );
+    expect(sufijoCuota({ ...base, cantidad: 6, sin_interes: false, recargo_porcentaje: 10 })).toBe(
+      ' (recargo 10%)',
+    );
+    expect(
+      sufijoCuota({ ...base, cantidad: 6, sin_interes: false, recargo_porcentaje: 12.5 }),
+    ).toBe(' (recargo 12,50%)');
+    expect(
+      sufijoCuota({ ...base, cantidad: 6, sin_interes: false, recargo_porcentaje: null }),
+    ).toBe(' (con interés)');
   });
 });

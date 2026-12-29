@@ -27,6 +27,14 @@ export const routes: Routes = [
           import('./views/evento/evento.component').then((m) => m.EventoComponent),
       },
       {
+        path: 'eventos-anteriores',
+        title: 'Eventos anteriores',
+        loadComponent: () =>
+          import('./views/eventos-anteriores/eventos-anteriores.component').then(
+            (m) => m.EventosAnterioresComponent,
+          ),
+      },
+      {
         path: 'contacto',
         title: 'Contacto',
         loadComponent: () =>

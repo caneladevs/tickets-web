@@ -21,11 +21,13 @@ export class PublicoService {
     return this.server.get<EventoHome[]>('publico/eventos', undefined, { silencioso: true });
   }
 
-  /** Eventos finalizados, los 12 más recientes. */
-  eventosAnteriores(): Observable<ApiResponse<EventoAnterior[]>> {
-    return this.server.get<EventoAnterior[]>('publico/eventos-anteriores', undefined, {
-      silencioso: true,
-    });
+  /** Eventos finalizados, del más reciente al más viejo: los últimos 12 para la home, todos con `todos`. */
+  eventosAnteriores(todos = false): Observable<ApiResponse<EventoAnterior[]>> {
+    return this.server.get<EventoAnterior[]>(
+      'publico/eventos-anteriores',
+      todos ? { todos: 1 } : undefined,
+      { silencioso: true },
+    );
   }
 
   /** Contador de entradas vendidas. */

@@ -35,6 +35,7 @@ export class PublicLayoutComponent {
   protected readonly anio = new Date().getFullYear();
   protected readonly enlaces = [
     { label: 'Inicio', ruta: '/home', icono: 'pi pi-home' },
+    { label: 'Eventos anteriores', ruta: '/eventos-anteriores', icono: 'pi pi-history' },
     { label: 'Contacto', ruta: '/contacto', icono: 'pi pi-envelope' },
   ];
   /** Menú lateral (móvil) abierto. */

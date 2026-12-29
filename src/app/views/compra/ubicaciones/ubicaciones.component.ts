@@ -36,20 +36,30 @@ import {
   ReservaDto,
   VentaWeb,
 } from '../../../shared/models/compra.model';
+import {
+  CODIGO_LISTA_ESPERA_YA_ANOTADO,
+  CODIGO_SECCION_CON_CUPO,
+  ListaEsperaWeb,
+} from '../../../shared/models/lista-espera.model';
 import { PromocionPublica, SeccionPublica } from '../../../shared/models/publico.model';
 import { AnalyticsService } from '../../../shared/services/analytics.service';
 import { CompraService } from '../../../shared/services/compra.service';
+import { ListaEsperaService } from '../../../shared/services/lista-espera.service';
 import { PublicoService } from '../../../shared/services/publico.service';
 import { SeoService } from '../../../shared/services/seo.service';
 
 /** Tamaños de butaca por nivel de zoom (px); el del medio es el inicial en móvil. */
 const ZOOMS = [20, 24, 28, 34, 40];
 
+/** Tope del selector de cantidad al anotarse en lista de espera cuando la sección no tiene máximo. */
+const MAX_LISTA_ESPERA = 10;
+
 /**
  * Elegí tus entradas: paso 1 la sección (precio y disponibilidad), paso 2 las butacas en el mapa
  * o la cantidad en secciones sin ubicación, y "Reservar" crea la venta (`POST tic-venta/web`) y
- * sigue al checkout. Reemplaza `compra/:id_evento/ubicacion/:id_funcion/:id_seccion` y
- * `ubicacion-mapa` de la web vieja.
+ * sigue al checkout. En una sección general agotada ofrece anotarse en la lista de espera
+ * (TIC-74). Reemplaza `compra/:id_evento/ubicacion/:id_funcion/:id_seccion` y `ubicacion-mapa` de
+ * la web vieja.
  */
 @Component({
   selector: 'app-ubicaciones',
@@ -75,6 +85,7 @@ export class UbicacionesComponent {
 
   private readonly publico = inject(PublicoService);
   private readonly compra = inject(CompraService);
+  private readonly listaEspera = inject(ListaEsperaService);
   private readonly analytics = inject(AnalyticsService);
   private readonly seo = inject(SeoService);
   private readonly router = inject(Router);
@@ -98,6 +109,18 @@ export class UbicacionesComponent {
   protected readonly enCurso = signal<VentaWeb | null>(null);
   protected readonly dialogoEnCurso = signal(false);
   protected readonly cancelando = signal(false);
+
+  // ------------------------------------------------------------ lista de espera (secciones generales agotadas)
+  /** Anotaciones vigentes del comprador (en espera o avisado), para marcar la sección en la lista. */
+  protected readonly misListas = signal<ListaEsperaWeb[]>([]);
+  protected readonly dialogoListaEspera = signal(false);
+  protected readonly seccionListaEspera = signal<SeccionPublica | null>(null);
+  protected readonly cantidadListaEspera = signal(1);
+  protected readonly anotando = signal(false);
+  protected readonly maxListaEspera = computed(() => {
+    const s = this.seccionListaEspera();
+    return s?.cantidad_max ? s.cantidad_max : MAX_LISTA_ESPERA;
+  });
 
   protected readonly zooms = ZOOMS;
   protected readonly sizeButaca = computed(() => ZOOMS[this.nivelZoom()]);
@@ -184,6 +207,16 @@ export class UbicacionesComponent {
       this.reiniciar();
       this.cargarSecciones(uuid);
       this.cargarPromociones(uuid);
+      this.cargarMisListas();
+    });
+  }
+
+  private cargarMisListas() {
+    this.listaEspera.mias().subscribe({
+      next: (res) => {
+        if (res.status === 'success') this.misListas.set(res.records ?? []);
+      },
+      error: () => this.misListas.set([]),
     });
   }
 
@@ -232,6 +265,72 @@ export class UbicacionesComponent {
       return s.venta_desde ? `Próximamente desde ${fechaCorta(s.venta_desde)}` : 'Próximamente';
     if (s.estado_venta === 'cerrada') return 'Venta cerrada';
     return 'Agotada';
+  }
+
+  /** Sin cupo (no "próximamente" ni "cerrada") y sin butacas: se puede pedir aviso si se libera. */
+  protected admiteListaEspera(s: SeccionPublica): boolean {
+    return (
+      !s.disponible &&
+      !s.tiene_ubicacion &&
+      s.estado_venta !== 'proximamente' &&
+      s.estado_venta !== 'cerrada'
+    );
+  }
+
+  /** La anotación vigente del comprador en esa sección de esta función, si la hay. */
+  protected anotacionEn(s: SeccionPublica): ListaEsperaWeb | null {
+    return (
+      this.misListas().find(
+        (l) => l.seccion?.uuid === s.uuid && l.funcion?.uuid === this.uuidFuncion(),
+      ) ?? null
+    );
+  }
+
+  protected abrirListaEspera(s: SeccionPublica) {
+    this.seccionListaEspera.set(s);
+    this.cantidadListaEspera.set(Math.min(Math.max(1, s.cantidad_min ?? 1), this.maxListaEspera()));
+    this.dialogoListaEspera.set(true);
+  }
+
+  protected async anotarme() {
+    const s = this.seccionListaEspera();
+    if (!s || this.anotando()) return;
+    this.anotando.set(true);
+    try {
+      const res = await firstValueFrom(
+        this.listaEspera.anotar({
+          uuid_funcion: this.uuidFuncion(),
+          uuid_seccion: s.uuid,
+          cantidad: this.cantidadListaEspera(),
+        }),
+      );
+      if (res.status === 'success') {
+        this.dialogoListaEspera.set(false);
+        this.misListas.update((lista) => [res.records, ...lista]);
+        this.avisar(
+          'Te anotamos en la lista de espera',
+          'Si se libera cupo te mandamos un correo con un link para comprar.',
+          'info',
+        );
+        return;
+      }
+      if (res.code === CODIGO_SECCION_CON_CUPO) {
+        // Se liberó cupo mientras tanto: que compre directamente.
+        this.dialogoListaEspera.set(false);
+        this.avisar('Hay lugares disponibles', res.message, 'info');
+        this.cargarSecciones(this.uuidFuncion());
+        return;
+      }
+      if (res.code === CODIGO_LISTA_ESPERA_YA_ANOTADO) {
+        this.dialogoListaEspera.set(false);
+        this.cargarMisListas();
+      }
+      this.avisar('No pudimos anotarte', res.message || 'Probá de nuevo en unos segundos.');
+    } catch {
+      this.avisar('No pudimos anotarte', 'Probá de nuevo en unos segundos.');
+    } finally {
+      this.anotando.set(false);
+    }
   }
 
   protected volverASecciones() {

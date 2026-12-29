@@ -4,11 +4,21 @@ const ESTADO = () => import('./estado/estado.component').then((m) => m.EstadoCom
 
 /**
  * Flujo de compra (F7): `:uuidFuncion/ubicaciones` -> `:uuid/checkout` -> estado de la compra.
+ * `lista-espera/:token` es el link del correo de la lista de espera (TIC-74): valida el aviso y
+ * crea la venta con el cupo apartado.
  * Las pasarelas devuelven al comprador a `:uuid/exito`, `:uuid/pendiente` o `:uuid/error`
  * (`WEB_URL` del backend); `finalizada`, `cancelada` y `retorno` son los destinos internos. Todas
  * muestran el estado real de la venta: `data.resultado` solo dice con qué volvió.
  */
 export const COMPRA_ROUTES: Routes = [
+  {
+    path: 'lista-espera/:token',
+    title: 'Se liberaron lugares',
+    loadComponent: () =>
+      import('./lista-espera/lista-espera-token.component').then(
+        (m) => m.ListaEsperaTokenComponent,
+      ),
+  },
   {
     path: ':uuidFuncion/ubicaciones',
     title: 'Elegí tus entradas',
