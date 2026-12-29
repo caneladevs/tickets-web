@@ -52,6 +52,7 @@ export interface VentaWebUbicacion {
    * salvo con numero_automatico (lo asigna el sistema al confirmar la compra).
    */
   seccion: {
+    uuid: string;
     nombre: string;
     tiene_ubicacion: boolean;
     numero_desde?: number | null;

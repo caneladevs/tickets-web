@@ -394,3 +394,17 @@
   color: var(--p-primary-700, var(--p-primary-color)) !important;
   font-weight: 600;
 }
+
+.bono {
+  display: flex;
+  gap: 0.5rem;
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  p-button {
+    flex-shrink: 0;
+  }
+}

@@ -140,7 +140,7 @@
               {{
                 o.funcion.carga_datos
                   ? 'La función pide los datos de cada asistente.'
-                  : 'Cada bono lleva un número distinto. Te avisamos si el que elegiste ya fue vendido.'
+                  : 'Cada bono lleva un número distinto. Escribilo o mirá los que están libres.'
               }}
             </p>
             <div formArrayName="entradas" class="asistentes">
@@ -175,13 +175,23 @@
                           <label [for]="'e-' + i + '-numero'">
                             Número de bono ({{ rangoBono(u) }})
                           </label>
-                          <input
-                            [id]="'e-' + i + '-numero'"
-                            pInputText
-                            inputmode="numeric"
-                            formControlName="numero"
-                            (blur)="verificarBono(i)"
-                          />
+                          <div class="bono">
+                            <input
+                              [id]="'e-' + i + '-numero'"
+                              pInputText
+                              inputmode="numeric"
+                              formControlName="numero"
+                              (blur)="verificarBono(i)"
+                            />
+                            @if (puedeVerBonos(u)) {
+                              <p-button
+                                label="Ver libres"
+                                icon="pi pi-th-large"
+                                [outlined]="true"
+                                (onClick)="eligiendoBono.set(i)"
+                              />
+                            }
+                          </div>
                           @if (invalido(numero)) {
                             <small class="p-error">
                               @if (numero.hasError('required')) {
@@ -193,7 +203,7 @@
                               } @else if (numero.hasError('duplicado')) {
                                 Ya usaste este número en otra entrada.
                               } @else if (numero.hasError('noDisponible')) {
-                                Ese número ya fue vendido. Elegí otro.
+                                Ese número no está disponible. Elegí otro.
                               }
                             </small>
                           }
@@ -618,6 +628,26 @@
         />
       </aside>
     </form>
+
+    <p-dialog
+      header="Elegí tu número"
+      [visible]="eligiendoBono() !== null"
+      (visibleChange)="eligiendoBono.set(null)"
+      [modal]="true"
+      [dismissableMask]="true"
+      [draggable]="false"
+      [style]="{ width: 'min(40rem, 95vw)' }"
+    >
+      @if (eligiendoBono() !== null) {
+        <app-elegir-bono
+          [uuidVenta]="v.uuid"
+          [uuidSeccion]="entradasActivas()[eligiendoBono()!].seccion!.uuid"
+          [actual]="bonoActual(eligiendoBono()!)"
+          [usados]="bonosDeOtras(eligiendoBono()!)"
+          (elegido)="ponerBono(eligiendoBono()!, $event)"
+        />
+      }
+    </p-dialog>
 
     <p-dialog
       header="Reglamento del evento"

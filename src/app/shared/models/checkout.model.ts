@@ -163,3 +163,14 @@ export const CODIGO_REGLAMENTO_NO_ACEPTADO = 'REGLAMENTO_NO_ACEPTADO';
 export const CODIGO_COMPRADOR_INCOMPLETO = 'COMPRADOR_INCOMPLETO';
 export const CODIGO_VENTA_NO_FINALIZADA = 'VENTA_NO_FINALIZADA';
 export const CODIGO_REENVIO_RECIENTE = 'REENVIO_RECIENTE';
+
+/** Números consecutivos libres, con los dos extremos incluidos. */
+export type TramoLibre = [desde: number, hasta: number];
+
+/** Números que el comprador puede elegir en una sección de bonos. */
+export interface BonosLibres {
+  numero_desde: number | null;
+  numero_hasta: number | null;
+  /** null si la sección no tiene el rango completo. */
+  libres: TramoLibre[] | null;
+}

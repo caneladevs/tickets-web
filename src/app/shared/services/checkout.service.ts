@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
 import {
+  BonosLibres,
   CompletarVentaDto,
   OpcionesCheckout,
   PagarVentaDto,
@@ -33,8 +34,20 @@ export class CheckoutService {
   numeroBono(
     uuid: string,
     numero: string,
+    uuid_seccion: string,
   ): Observable<ApiResponse<{ numero: string; disponible: boolean; en_rango: boolean }>> {
-    return this.server.get(`tic-venta/web/${uuid}/numero-bono`, { numero }, { silencioso: true });
+    return this.server.get(
+      `tic-venta/web/${uuid}/numero-bono`,
+      { numero, uuid_seccion },
+      { silencioso: true },
+    );
+  }
+
+  /** Números de bono que el comprador puede elegir en una sección de su compra. */
+  bonosLibres(uuid: string, uuidSeccion: string): Observable<ApiResponse<BonosLibres>> {
+    return this.server.get(`tic-venta/web/${uuid}/bonos-libres/${uuidSeccion}`, undefined, {
+      silencioso: true,
+    });
   }
 
   /** Guarda lo elegido y devuelve la ficha con los montos recalculados. */

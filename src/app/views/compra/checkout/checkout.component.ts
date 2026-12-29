@@ -46,6 +46,7 @@ import { AuthService } from '../../../shared/services/auth.service';
 import { CheckoutService } from '../../../shared/services/checkout.service';
 import { CompraService } from '../../../shared/services/compra.service';
 import { SeoService } from '../../../shared/services/seo.service';
+import { ElegirBonoComponent } from './elegir-bono/elegir-bono.component';
 
 /** Estados en los que la compra se puede seguir editando en el checkout. */
 const ESTADOS_EDITABLES: number[] = [VENTA_ESTADOS.CREADA, VENTA_ESTADOS.PAGO_RECHAZADO];
@@ -92,6 +93,7 @@ const normalizarBono = (v: unknown): string =>
     Button,
     Checkbox,
     Dialog,
+    ElegirBonoComponent,
     InputText,
     Message,
     Skeleton,
@@ -192,7 +194,9 @@ export class CheckoutComponent {
   protected readonly hayBonosAutomaticos = computed(() =>
     (this.venta()?.ubicaciones ?? []).some((u) => !u.descartada && !!u.seccion?.numero_automatico),
   );
-  /** Números que la API ya informó como vendidos en esta función (normalizados). */
+  /** Entrada para la que está abierto el selector de números. */
+  protected readonly eligiendoBono = signal<number | null>(null);
+  /** Números que la API ya informó como no disponibles en esta función (normalizados). */
   private readonly bonosOcupados = signal<Set<string>>(new Set());
   private suscripcionBonos: { unsubscribe(): void } | null = null;
   /** Numeración de los pasos según qué pide la función. */
@@ -652,17 +656,18 @@ export class CheckoutComponent {
   }
 
   /**
-   * Al salir del campo: pregunta a la API si el número ya fue vendido en la función. La respuesta
+   * Al salir del campo: pregunta a la API si el número está vendido o reservado. La respuesta
    * se guarda y la valida un validador, así el error no se pierde al redibujar. El guardado final
    * lo vuelve a controlar con bloqueo en la base.
    */
   protected verificarBono(i: number): void {
     const control = this.campoEntrada(i, 'numero');
     const uuid = this.venta()?.uuid;
+    const seccion = this.entradasActivas()[i]?.seccion?.uuid;
     const numero = normalizarBono(control?.value);
-    if (!control || !uuid || !numero) return;
+    if (!control || !uuid || !seccion || !numero) return;
     if (control.hasError('pattern') || control.hasError('min') || control.hasError('max')) return;
-    this.checkout.numeroBono(uuid, numero).subscribe({
+    this.checkout.numeroBono(uuid, numero, seccion).subscribe({
       next: (res) => {
         if (res.records && !res.records.disponible && res.records.en_rango) {
           this.bonosOcupados.update((s) => new Set(s).add(numero));
@@ -671,6 +676,37 @@ export class CheckoutComponent {
       },
       error: () => undefined,
     });
+  }
+
+  /** Entradas en el mismo orden que los grupos del formulario. */
+  protected readonly entradasActivas = computed(() =>
+    (this.venta()?.ubicaciones ?? []).filter((u) => !u.descartada),
+  );
+
+  /** El selector necesita saber dónde empieza y termina la sección. */
+  protected puedeVerBonos(u: { seccion: RangoBono }): boolean {
+    return u.seccion?.numero_desde != null && u.seccion.numero_hasta != null;
+  }
+
+  protected bonoActual(i: number): number | null {
+    return Number(normalizarBono(this.campoEntrada(i, 'numero')?.value)) || null;
+  }
+
+  /** Números puestos en las otras entradas de la compra. */
+  protected bonosDeOtras(i: number): number[] {
+    return this.entradasActivas()
+      .map((_, j) => (j === i ? null : this.bonoActual(j)))
+      .filter((n) => n !== null);
+  }
+
+  protected ponerBono(i: number, numero: number): void {
+    const control = this.campoEntrada(i, 'numero');
+    // Recién salió de la lista de libres: si antes figuraba ocupado, se liberó.
+    this.bonosOcupados.update((s) => new Set([...s].filter((n) => n !== String(numero))));
+    control?.setValue(String(numero));
+    control?.markAsDirty();
+    control?.markAsTouched();
+    this.eligiendoBono.set(null);
   }
 
   private validadoresBono(rango: RangoBono): ValidatorFn[] {
@@ -687,7 +723,7 @@ export class CheckoutComponent {
         .map((otro) => normalizarBono(otro.value));
       return otros.includes(n) ? { duplicado: true } : null;
     });
-    // vendido en la función (lo informó la API)
+    // vendido o reservado (lo informó la API)
     v.push((c) =>
       this.bonosOcupados().has(normalizarBono(c.value)) ? { noDisponible: true } : null,
     );

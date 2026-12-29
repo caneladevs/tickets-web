@@ -507,6 +507,7 @@ describe('CheckoutComponent', () => {
       ubicaciones: base.ubicaciones.map((u) => ({
         ...u,
         seccion: {
+          uuid: 'sec-1',
           nombre: 'Bono',
           tiene_ubicacion: false,
           numero_desde: 1,
@@ -530,7 +531,13 @@ describe('CheckoutComponent', () => {
       ...base,
       ubicaciones: base.ubicaciones.map((u) => ({
         ...u,
-        seccion: { nombre: 'Bono', tiene_ubicacion: false, numero_desde: 1, numero_hasta: 100 },
+        seccion: {
+          uuid: 's-1',
+          nombre: 'Bono',
+          tiene_ubicacion: false,
+          numero_desde: 1,
+          numero_hasta: 100,
+        },
         seccionString: 'Bono',
       })),
     };
@@ -565,9 +572,9 @@ describe('CheckoutComponent', () => {
     escribir(n1, '7');
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(checkout.numeroBono).toHaveBeenCalledWith('v-1', '7');
+    expect(checkout.numeroBono).toHaveBeenCalledWith('v-1', '7', 's-1');
     expect(el.querySelectorAll('[data-test="bono"] .p-error')[0].textContent).toContain(
-      'ya fue vendido',
+      'no está disponible',
     );
     escribir(n1, '8');
     await fixture.whenStable();
