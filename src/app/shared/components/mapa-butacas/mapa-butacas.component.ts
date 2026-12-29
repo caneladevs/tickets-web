@@ -1,5 +1,5 @@
 // espejo de tickets-frontend (shared/components/mapa-butacas): mantener iguales a mano. La web no
-// incluye DragDropModule ni el modo configuración (única diferencia entre los dos espejos).
+// incluye el modo configuración (única diferencia entre los dos espejos).
 // Origen: ticketera-web/src/app/views/compra/ubicacion-mapa y admin_chocon_migrate boleteria-ubicacion.
 import {
   ChangeDetectionStrategy,
