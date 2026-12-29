@@ -131,7 +131,7 @@ const opciones = (extra: Partial<OpcionesCheckout> = {}): OpcionesCheckout => ({
       id_tipo: 1481,
       id_pasarela: 1240,
       admite_cuotas: true,
-      logoUrl: '/api/uploads/tic_forma_pago/mp.png',
+      logoUrl: 'uploads/tic_forma_pago/mp.png',
       contado: { total: 2200 },
       cuotas: [
         {

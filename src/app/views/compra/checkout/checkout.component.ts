@@ -30,6 +30,7 @@ import { firstValueFrom } from 'rxjs';
 import { VENTA_ESTADOS } from '../../../../common/globals';
 import { CuentaRegresivaComponent } from '../../../shared/components/cuenta-regresiva/cuenta-regresiva.component';
 import { tomarCuponPendiente } from '../../../shared/helpers/cupon-pendiente';
+import { urlImagen } from '../../../shared/helpers/imagenes';
 import {
   CODIGO_CUPON_INEXISTENTE,
   CODIGO_CUPON_INVALIDO,
@@ -116,6 +117,7 @@ export class CheckoutComponent {
   /** uuid de la venta (ruta). */
   readonly uuid = input.required<string>();
 
+  protected readonly urlImagen = urlImagen;
   protected readonly venta = signal<VentaWeb | null>(null);
   protected readonly opciones = signal<OpcionesCheckout | null>(null);
   protected readonly cargando = signal(true);

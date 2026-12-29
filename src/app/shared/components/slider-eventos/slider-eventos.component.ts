@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CarouselModule } from 'primeng/carousel';
-import { alFallarImagen, urlImagen } from '../../helpers/imagenes';
+import { alFallarImagen, srcsetImagen, urlImagen } from '../../helpers/imagenes';
 
 /** Un banner del slider: imagen y, si apunta a un evento, su enlace. */
 export interface Banner {
@@ -34,6 +34,8 @@ export interface Banner {
             <a [routerLink]="['/evento', banner.enlace]" class="slider__item">
               <img
                 [src]="url(banner.imagen)"
+                [attr.srcset]="srcset(banner.imagen)"
+                sizes="100vw"
                 [alt]="banner.alt"
                 class="slider__imagen"
                 (error)="alFallar($event)"
@@ -43,6 +45,8 @@ export interface Banner {
             <div class="slider__item">
               <img
                 [src]="url(banner.imagen)"
+                [attr.srcset]="srcset(banner.imagen)"
+                sizes="100vw"
                 [alt]="banner.alt"
                 class="slider__imagen"
                 (error)="alFallar($event)"
@@ -83,6 +87,10 @@ export class SliderEventosComponent {
 
   protected url(ruta: string): string {
     return urlImagen(ruta);
+  }
+
+  protected srcset(ruta: string): string | null {
+    return srcsetImagen(ruta);
   }
 
   protected alFallar(evento: Event): void {

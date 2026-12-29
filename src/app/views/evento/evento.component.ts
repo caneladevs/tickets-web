@@ -18,7 +18,12 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
 import { guardarCuponPendiente, verCuponPendiente } from '../../shared/helpers/cupon-pendiente';
 import { fechaCorta } from '../../shared/helpers/fecha-corta';
-import { alFallarImagen, urlImagen } from '../../shared/helpers/imagenes';
+import {
+  alFallarImagen,
+  srcsetImagen,
+  urlImagen,
+  urlImagenAncho,
+} from '../../shared/helpers/imagenes';
 import { CuotaOfrecida, EventoPublico, FuncionPublica } from '../../shared/models/publico.model';
 import { BrandService } from '../../shared/services/brand.service';
 import { PublicoService } from '../../shared/services/publico.service';
@@ -83,20 +88,22 @@ export class EventoComponent {
       this.funciones().find((f) => f.uuid === this.funcionElegida()) ?? this.funciones()[0] ?? null,
   );
   protected readonly uuidElegido = computed(() => this.funcion()?.uuid ?? null);
-  protected readonly imagenPrincipal = computed(() => {
+  private readonly rutaPrincipal = computed(() => {
     const im = this.evento()?.imagenes ?? {};
-    return urlImagen(im['encabezado']?.[0] ?? im['home']?.[0] ?? im['slider']?.[0] ?? null);
+    return im['encabezado']?.[0] ?? im['home']?.[0] ?? im['slider']?.[0] ?? null;
   });
+  protected readonly imagenPrincipal = computed(() => urlImagen(this.rutaPrincipal()));
+  protected readonly srcsetPrincipal = computed(() => srcsetImagen(this.rutaPrincipal()));
   protected readonly imagenHome = computed(() => {
     const im = this.evento()?.imagenes ?? {};
-    return urlImagen(im['home']?.[0] ?? im['encabezado']?.[0] ?? null);
+    return urlImagenAncho(im['home']?.[0] ?? im['encabezado']?.[0] ?? null, 800);
   });
   /** Imágenes de la galería que no pudieron cargarse: se ocultan en vez de mostrar el ícono roto. */
   private readonly galeriaFallidas = signal<ReadonlySet<string>>(new Set());
   protected readonly galeria = computed(() =>
     (this.evento()?.imagenes['galeria'] ?? [])
-      .map((ruta) => urlImagen(ruta))
-      .filter((url) => !this.galeriaFallidas().has(url)),
+      .map((ruta) => ({ chica: urlImagenAncho(ruta, 800), grande: urlImagen(ruta) }))
+      .filter((imagen) => !this.galeriaFallidas().has(imagen.chica)),
   );
   protected readonly redes = computed<EnlaceRed[]>(() =>
     Object.entries(this.evento()?.redes ?? {})

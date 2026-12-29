@@ -3,6 +3,8 @@
     <div class="evento__portada">
       <img
         [src]="imagenPrincipal()"
+        [attr.srcset]="srcsetPrincipal()"
+        sizes="100vw"
         [alt]="ev.nombre"
         class="evento__portada-imagen"
         (error)="alFallar($event)"
@@ -178,13 +180,14 @@
               <h2 id="titulo-galeria" class="caja__titulo">Galería</h2>
             </header>
             <div class="galeria">
-              @for (imagen of galeria(); track imagen; let i = $index) {
+              @for (imagen of galeria(); track imagen.chica; let i = $index) {
                 <p-image
-                  [src]="imagen"
+                  [src]="imagen.chica"
+                  [previewImageSrc]="imagen.grande"
                   [alt]="ev.nombre + ' - imagen ' + (i + 1)"
                   [preview]="true"
                   imageClass="galeria__imagen"
-                  (onImageError)="ocultarDeGaleria(imagen)"
+                  (onImageError)="ocultarDeGaleria(imagen.chica)"
                 />
               }
             </div>

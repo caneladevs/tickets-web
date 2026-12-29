@@ -441,7 +441,12 @@
                     (change)="elegirFormaPago(f)"
                   />
                   @if (f.logoUrl) {
-                    <img class="opcion__logo" [src]="f.logoUrl" [alt]="f.nombre" loading="lazy" />
+                    <img
+                      class="opcion__logo"
+                      [src]="urlImagen(f.logoUrl)"
+                      [alt]="f.nombre"
+                      loading="lazy"
+                    />
                   }
                   <span class="opcion__texto">
                     <strong>{{ f.nombre }}</strong>

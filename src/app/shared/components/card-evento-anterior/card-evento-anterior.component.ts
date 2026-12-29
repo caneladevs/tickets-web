@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TagModule } from 'primeng/tag';
-import { alFallarImagen, urlImagen } from '../../helpers/imagenes';
+import { alFallarImagen, urlImagenAncho } from '../../helpers/imagenes';
 import { EventoAnterior } from '../../models/publico.model';
 
 /** Tarjeta chica de un evento finalizado: imagen, tipo de venta, nombre y fecha de la última función. */
@@ -92,7 +92,7 @@ import { EventoAnterior } from '../../models/publico.model';
 export class CardEventoAnteriorComponent {
   readonly evento = input.required<EventoAnterior>();
 
-  protected readonly imagen = computed(() => urlImagen(this.evento().imagen_home));
+  protected readonly imagen = computed(() => urlImagenAncho(this.evento().imagen_home, 800));
 
   protected alFallar(evento: Event): void {
     alFallarImagen(evento);

@@ -14,10 +14,32 @@ export function urlImagen(ruta: string | null | undefined): string {
   return `${environment.url}/${ruta.replace(/^\/+/, '')}`;
 }
 
+/** Sufijo de la versión WebP más grande (`IMAGEN_ANCHOS` del backend: 1920, 800 y 400). */
+const SUFIJO_GRANDE = '-1920.webp';
+
+/**
+ * Como `urlImagen`, pero con la versión de `ancho` píxeles. La API devuelve la versión de 1920; si
+ * la imagen no tiene versiones (llega el original) se usa tal cual.
+ */
+export function urlImagenAncho(ruta: string | null | undefined, ancho: 800 | 400): string {
+  const url = urlImagen(ruta);
+  return url.endsWith(SUFIJO_GRANDE) ? `${url.slice(0, -SUFIJO_GRANDE.length)}-${ancho}.webp` : url;
+}
+
+/** `srcset` para imágenes a lo ancho de la pantalla (el celular baja la de 800); null sin versiones. */
+export function srcsetImagen(ruta: string | null | undefined): string | null {
+  const grande = urlImagen(ruta);
+  if (!grande.endsWith(SUFIJO_GRANDE)) return null;
+  // En srcset los espacios y las comas separan candidatos: los nombres migrados pueden traerlos.
+  const limpia = (url: string) => encodeURI(url).replace(/,/g, '%2C');
+  return `${limpia(urlImagenAncho(ruta, 800))} 800w, ${limpia(grande)} 1920w`;
+}
+
 /** `(error)` de un `<img>`: reemplaza por la imagen por defecto una sola vez. */
 export function alFallarImagen(evento: Event): void {
   const img = evento.target as HTMLImageElement | null;
   if (!img || img.dataset['fallback'] === '1') return;
   img.dataset['fallback'] = '1';
+  img.removeAttribute('srcset');
   img.src = IMAGEN_EVENTO_POR_DEFECTO;
 }

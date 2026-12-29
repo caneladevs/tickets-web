@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { alFallarImagen, urlImagen } from '../../helpers/imagenes';
+import { alFallarImagen, urlImagenAncho } from '../../helpers/imagenes';
 import { EventoHome } from '../../models/publico.model';
 
 /** Tarjeta de un evento vigente en la home: imagen, nombre, próxima función, lugar y botón de compra. */
@@ -136,7 +136,7 @@ import { EventoHome } from '../../models/publico.model';
 export class CardEventoComponent {
   readonly evento = input.required<EventoHome>();
 
-  protected readonly imagen = computed(() => urlImagen(this.evento().imagenes.home));
+  protected readonly imagen = computed(() => urlImagenAncho(this.evento().imagenes.home, 800));
   protected readonly etiquetaBoton = computed(() =>
     this.evento().carga_datos ? 'Comprá tus bonos' : 'Comprá tus entradas',
   );
