@@ -128,7 +128,7 @@ describe('UbicacionesComponent', () => {
 
   it('lista las secciones con precio y disponibilidad; la agotada queda deshabilitada', async () => {
     await crear();
-    expect(publico.seccionesFuncion).toHaveBeenCalledWith('f-1');
+    expect(publico.seccionesFuncion).toHaveBeenCalledWith('f-1', null);
     expect(el.querySelectorAll('button.seccion').length).toBe(3);
     expect(botonSeccion('s-1').textContent).toContain('Sección 1');
     expect(botonSeccion('s-1').textContent).toContain('1.100');
@@ -194,6 +194,61 @@ describe('UbicacionesComponent', () => {
     });
     expect(analytics.seleccionarUbicaciones).toHaveBeenCalledWith('f-1', 2);
     expect(router.navigate).toHaveBeenCalledWith(['/compra', 'v-1', 'checkout']);
+  });
+
+  it('muestra "Próximamente desde" y "Venta cerrada" en las secciones con ventana, y el mínimo/máximo al elegir', async () => {
+    await crear([
+      seccion(1, {
+        disponible: false,
+        estado_venta: 'proximamente',
+        venta_desde: '2027-01-10T15:00:00.000Z',
+      }),
+      seccion(2, { disponible: false, estado_venta: 'cerrada' }),
+      seccion(3, { tiene_ubicacion: false, disponibles: 10, cantidad_min: 2, cantidad_max: 4 }),
+    ]);
+    expect(botonSeccion('s-1').disabled).toBe(true);
+    expect(botonSeccion('s-1').textContent).toContain('Próximamente desde 10/01 12:00');
+    expect(botonSeccion('s-2').textContent).toContain('Venta cerrada');
+    botonSeccion('s-3').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    // arranca en el mínimo y no pasa el máximo
+    expect(fixture.componentInstance['cantidad']()).toBe(2);
+    expect(fixture.componentInstance['maxCantidad']()).toBe(4);
+    expect(texto('[data-test="limites"]')).toContain('Mínimo 2 / Máximo 4 por compra');
+  });
+
+  it('manda el cupón pendiente al listar secciones y al reservar, y muestra el mensaje si rechaza la cantidad', async () => {
+    sessionStorage.setItem('tickets.cupon', 'SOCIOSWEB');
+    try {
+      await crear([seccion(3, { tiene_ubicacion: false, disponibles: 5, cantidad_max: 0 })]);
+      expect(publico.seccionesFuncion).toHaveBeenCalledWith('f-1', 'SOCIOSWEB');
+      botonSeccion('s-3').click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      compra.reservar.mockReturnValue(
+        of({
+          status: 'error',
+          code: 'CANTIDAD_MINIMA',
+          message: 'En Sección 3 la compra mínima es de 2 entradas',
+        } as ApiResponse<unknown>),
+      );
+      await fixture.componentInstance['reservar']();
+      expect(compra.reservar).toHaveBeenCalledWith({
+        uuid_funcion: 'f-1',
+        uuid_seccion: 's-3',
+        cantidad: 1,
+        codigo_cupon: 'SOCIOSWEB',
+      });
+      expect(messages.add).toHaveBeenCalledWith(
+        expect.objectContaining({
+          detail: 'En Sección 3 la compra mínima es de 2 entradas',
+        }),
+      );
+      expect(router.navigate).not.toHaveBeenCalled();
+    } finally {
+      sessionStorage.clear();
+    }
   });
 
   it('en una sección sin ubicación reserva por cantidad, acotada a lo disponible', async () => {

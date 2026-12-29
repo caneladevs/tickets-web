@@ -478,6 +478,30 @@ describe('CheckoutComponent', () => {
     );
   });
 
+  it('bonos con número automático: no pide el número y avisa que se asigna al confirmar', async () => {
+    const base = venta();
+    const automaticos = {
+      ...base,
+      ubicaciones: base.ubicaciones.map((u) => ({
+        ...u,
+        seccion: {
+          nombre: 'Bono',
+          tiene_ubicacion: false,
+          numero_desde: 1,
+          numero_hasta: 100,
+          numero_automatico: true,
+        },
+        seccionString: 'Bono',
+      })),
+    };
+    const el = await montar(automaticos, opciones());
+    expect(el.querySelector('[data-test="datos-entradas"]')).toBeNull();
+    expect(el.querySelector('[data-test="bono"]')).toBeNull();
+    expect(el.querySelector('[data-test="bono-automatico"]')!.textContent).toContain(
+      'se asigna automáticamente',
+    );
+  });
+
   it('bonos numerados: pide un número por entrada dentro del rango, sin repetir y libre en la función', async () => {
     const base = venta();
     const conBonos = {

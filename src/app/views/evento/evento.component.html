@@ -64,6 +64,17 @@
                           <i class="pi pi-tag" aria-hidden="true"></i> {{ p.texto }}
                         </small>
                       }
+                      @if (f.estado_venta === 'cerrada') {
+                        <small class="funcion__estado" data-test="estado-venta">
+                          <i class="pi pi-lock" aria-hidden="true"></i> Venta web cerrada
+                        </small>
+                      }
+                      @for (s of seccionesConAviso(f); track s.nombre) {
+                        <small class="funcion__estado" data-test="estado-seccion">
+                          <i class="pi pi-clock" aria-hidden="true"></i> {{ s.nombre }}:
+                          {{ s.texto }}
+                        </small>
+                      }
                     </span>
                     <i
                       class="funcion__check"
@@ -80,8 +91,8 @@
               @if (funcion(); as f) {
                 <p class="comprar__resumen">
                   {{ f.fecha_desde | date: "EEEE d 'de' MMMM" : '-0300' }}, {{ hora(f) }} hs
-                  @if (f.cantidad_max > 0) {
-                    <small>Hasta {{ f.cantidad_max }} entradas por compra</small>
+                  @if (textoLimites(f); as limites) {
+                    <small data-test="limites">{{ limites }}</small>
                   }
                 </p>
                 @for (p of promociones(); track p.id) {

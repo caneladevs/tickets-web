@@ -3,9 +3,6 @@
  * catálogos de tickets, ids fijados por las migraciones `dat_crt_configuracion_*`). Si cambia
  * uno, cambia en los dos lados.
  */
-export const TIEMPO_LIMITE_VENTA_MINUTOS = 20;
-/** Tiempo máximo para completar una compra una vez reservadas las ubicaciones. */
-export const TIEMPO_LIMITE_VENTA_MS = 1000 * 60 * TIEMPO_LIMITE_VENTA_MINUTOS;
 
 /** ESTADO_VENTA de la ticketera vieja (1,2,3,7,4,5,8,9), remapeado en el ETL. */
 export const VENTA_ESTADOS = {

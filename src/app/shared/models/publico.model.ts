@@ -82,11 +82,32 @@ export interface FuncionPublica extends Omit<FuncionResumen, 'lugar'> {
   adicionales: boolean;
   carga_datos: boolean;
   reglamento_acepta: boolean;
-  /** Máximo de entradas por venta web; 0 = sin límite. */
+  /** Máximo de entradas por usuario en la función (web); 0 = sin límite. */
   cantidad_max: number;
+  /** Límites por compra de la función; null = sin límite. */
+  cantidad_min_compra?: number | null;
+  cantidad_max_compra?: number | null;
+  /** 'cerrada' cuando pasó el cierre de la venta web de la función. */
+  estado_venta?: EstadoVentaSeccion;
+  /** Secciones del plano (sin las ocultas) con su estado de venta, para anunciar "Próximamente" o "Venta cerrada". */
+  secciones?: SeccionEstadoPublica[];
   lugar: LugarFuncion | null;
   /** Promociones abiertas que se aplican solas en el checkout. */
   promociones: PromocionPublica[];
+}
+
+export type EstadoVentaSeccion = 'disponible' | 'proximamente' | 'cerrada';
+
+/** Sección de una función en la ficha del evento: estado de venta y límites, sin precio ni cupo. */
+export interface SeccionEstadoPublica {
+  uuid: string;
+  nombre: string;
+  tiene_ubicacion: boolean;
+  cantidad_min: number | null;
+  cantidad_max: number | null;
+  estado_venta: EstadoVentaSeccion;
+  venta_desde: string | null;
+  venta_hasta: string | null;
 }
 
 /** Ficha pública (`GET publico/evento/:enlace`). */
@@ -116,9 +137,19 @@ export interface SeccionPublica {
   descripcion: string | null;
   tiene_ubicacion: boolean;
   cantidad: number;
+  /** Bonos numerados: rango y si el número lo asigna el sistema al confirmar. */
+  numero_desde?: number | null;
+  numero_hasta?: number | null;
+  numero_automatico?: boolean;
   disponibles: number;
+  /** Hay cupo y la venta web de la sección está abierta. */
   disponible: boolean;
-  cantidad_max: number;
+  /** Límites efectivos por compra (función + sección); null = sin límite. */
+  cantidad_min?: number | null;
+  cantidad_max: number | null;
+  estado_venta?: EstadoVentaSeccion;
+  venta_desde?: string | null;
+  venta_hasta?: string | null;
   precio: {
     uuid: string;
     es_porcentaje: boolean;

@@ -258,6 +258,14 @@
   font-weight: 600;
 }
 
+.funcion__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  color: var(--p-text-muted-color) !important;
+}
+
 .comprar__promo {
   display: flex;
   gap: 0.5rem;

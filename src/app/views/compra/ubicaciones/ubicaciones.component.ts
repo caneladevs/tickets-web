@@ -21,10 +21,17 @@ import { firstValueFrom } from 'rxjs';
 import { CuentaRegresivaComponent } from '../../../shared/components/cuenta-regresiva/cuenta-regresiva.component';
 import { MapaButacasComponent } from '../../../shared/components/mapa-butacas/mapa-butacas.component';
 import { ApiResponse } from '../../../shared/models/api-response.model';
+import { verCuponPendiente } from '../../../shared/helpers/cupon-pendiente';
+import { fechaCorta } from '../../../shared/helpers/fecha-corta';
 import {
+  CODIGO_CANTIDAD_MAXIMA,
+  CODIGO_CANTIDAD_MINIMA,
+  CODIGO_SECCION_OCULTA,
   CODIGO_SIN_DISPONIBILIDAD,
   CODIGO_UBICACION_OCUPADA,
+  CODIGO_VENTA_CERRADA,
   CODIGO_VENTA_EN_CURSO,
+  CODIGO_VENTA_NO_ABIERTA,
   MapaSeccionPublico,
   ReservaDto,
   VentaWeb,
@@ -95,17 +102,35 @@ export class UbicacionesComponent {
   protected readonly zooms = ZOOMS;
   protected readonly sizeButaca = computed(() => ZOOMS[this.nivelZoom()]);
 
-  /** Máximo de butacas a elegir: `cantidad_max` de la función (0 = sin límite). */
+  /** Máximo de butacas a elegir: `cantidad_max` efectivo de la sección (null o 0 = sin límite). */
   protected readonly maxSeleccion = computed<number | null>(() => {
     const s = this.seccion();
-    return s && s.cantidad_max > 0 ? s.cantidad_max : null;
+    return s?.cantidad_max ? s.cantidad_max : null;
   });
+  /** Mínimo por compra de la sección (función + sección); 1 si no hay. */
+  protected readonly minCantidad = computed(() => Math.max(1, this.seccion()?.cantidad_min ?? 1));
   /** Máximo del selector de cantidad: el menor entre el límite y lo disponible. */
   protected readonly maxCantidad = computed(() => {
     const s = this.seccion();
     if (!s) return 1;
-    const limite = s.cantidad_max > 0 ? s.cantidad_max : s.disponibles;
+    const limite = s.cantidad_max ? s.cantidad_max : s.disponibles;
     return Math.max(1, Math.min(limite, s.disponibles));
+  });
+  /** "Mínimo N / Máximo M por compra" según los límites efectivos de la sección. */
+  protected readonly textoLimites = computed(() => {
+    const s = this.seccion();
+    if (!s) return '';
+    const partes: string[] = [];
+    if (s.cantidad_min && s.cantidad_min > 1) partes.push(`Mínimo ${s.cantidad_min}`);
+    if (s.cantidad_max) partes.push(`Máximo ${s.cantidad_max}`);
+    return partes.length
+      ? `${partes.join(' / ')} por compra`
+      : `Hasta ${this.maxCantidad()} por compra`;
+  });
+  /** Faltan entradas para llegar al mínimo por compra de la sección (numeradas). */
+  protected readonly bajoMinimo = computed(() => {
+    const s = this.seccion();
+    return !!s && this.entradas() > 0 && this.entradas() < (s.cantidad_min ?? 1);
   });
   protected readonly entradas = computed(() => {
     const s = this.seccion();
@@ -117,7 +142,7 @@ export class UbicacionesComponent {
     return s ? this.entradas() * s.precio.total : 0;
   });
   protected readonly puedeReservar = computed(
-    () => !!this.seccion() && this.entradas() > 0 && !this.reservando(),
+    () => !!this.seccion() && this.entradas() > 0 && !this.bajoMinimo() && !this.reservando(),
   );
 
   // ------------------------------------------------------------ promociones abiertas
@@ -181,8 +206,9 @@ export class UbicacionesComponent {
     this.cantidad.set(1);
   }
 
+  /** Con el cupón pendiente (link `?cupon=`) la API incluye la sección oculta que ese cupón desbloquea. */
   private cargarSecciones(uuidFuncion: string) {
-    this.publico.seccionesFuncion(uuidFuncion).subscribe({
+    this.publico.seccionesFuncion(uuidFuncion, verCuponPendiente()).subscribe({
       next: (res) => {
         if (res.status === 'success') this.secciones.set(res.records ?? []);
         else this.errorSecciones.set(res.message || 'No se pudo cargar la función.');
@@ -195,8 +221,17 @@ export class UbicacionesComponent {
     if (!s.disponible) return;
     this.seccion.set(s);
     this.seleccionadas.set([]);
-    this.cantidad.set(1);
+    // arranca en el mínimo por compra, sin pasar lo disponible ni el máximo
+    this.cantidad.set(Math.min(Math.max(1, s.cantidad_min ?? 1), this.maxCantidad()));
     if (s.tiene_ubicacion) this.cargarMapa(s);
+  }
+
+  /** Texto de estado de una sección que no se puede elegir: próximamente, cerrada o agotada. */
+  protected estadoSeccion(s: SeccionPublica): string {
+    if (s.estado_venta === 'proximamente')
+      return s.venta_desde ? `Próximamente desde ${fechaCorta(s.venta_desde)}` : 'Próximamente';
+    if (s.estado_venta === 'cerrada') return 'Venta cerrada';
+    return 'Agotada';
   }
 
   protected volverASecciones() {
@@ -238,6 +273,8 @@ export class UbicacionesComponent {
     else dto.cantidad = this.cantidad();
     const rn = this.codigoRn();
     if (rn) dto.codigo_rn = rn;
+    const cupon = verCuponPendiente();
+    if (cupon) dto.codigo_cupon = cupon;
     return dto;
   }
 
@@ -277,6 +314,20 @@ export class UbicacionesComponent {
         this.cargarSecciones(this.uuidFuncion());
         return;
       }
+      case CODIGO_CANTIDAD_MINIMA:
+      case CODIGO_CANTIDAD_MAXIMA:
+        this.avisar('Revisá la cantidad', res.message || 'La cantidad elegida no está permitida.');
+        return;
+      case CODIGO_VENTA_NO_ABIERTA:
+      case CODIGO_VENTA_CERRADA:
+      case CODIGO_SECCION_OCULTA:
+        this.avisar(
+          'Sección no disponible',
+          res.message || 'La sección no está a la venta en este momento.',
+        );
+        this.volverASecciones();
+        this.cargarSecciones(this.uuidFuncion());
+        return;
       default:
         this.avisar('No se pudo reservar', res.message || 'Revisá lo elegido e intentá de nuevo.');
     }

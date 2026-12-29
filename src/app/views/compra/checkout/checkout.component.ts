@@ -59,10 +59,16 @@ const ETIQUETAS_CAMPO: Record<CampoEntrada, string> = {
 
 type GrupoEntrada = FormGroup<Record<string, ReturnType<NonNullableFormBuilder['control']>>>;
 
-/** Sección que vende bonos numerados: el comprador elige el número dentro del rango. */
-type RangoBono = { numero_desde?: number | null; numero_hasta?: number | null } | null | undefined;
+/**
+ * Sección que vende bonos numerados: el comprador elige el número dentro del rango, salvo que la
+ * sección tenga numero_automatico (lo asigna el sistema al confirmar y no se pide).
+ */
+type RangoBono =
+  | { numero_desde?: number | null; numero_hasta?: number | null; numero_automatico?: boolean }
+  | null
+  | undefined;
 const tieneRangoBono = (r: RangoBono): boolean =>
-  r?.numero_desde != null || r?.numero_hasta != null;
+  (r?.numero_desde != null || r?.numero_hasta != null) && !r?.numero_automatico;
 /** "007" y "7" son el mismo bono. */
 const normalizarBono = (v: unknown): string =>
   String(v ?? '')
@@ -181,6 +187,10 @@ export class CheckoutComponent {
   /** Alguna entrada es de una sección con bonos numerados: hay que elegir el número de cada una. */
   protected readonly hayBonos = computed(() =>
     (this.venta()?.ubicaciones ?? []).some((u) => !u.descartada && tieneRangoBono(u.seccion)),
+  );
+  /** Alguna entrada recibe su número de bono al confirmar la compra (sección con número automático). */
+  protected readonly hayBonosAutomaticos = computed(() =>
+    (this.venta()?.ubicaciones ?? []).some((u) => !u.descartada && !!u.seccion?.numero_automatico),
   );
   /** Números que la API ya informó como vendidos en esta función (normalizados). */
   private readonly bonosOcupados = signal<Set<string>>(new Set());

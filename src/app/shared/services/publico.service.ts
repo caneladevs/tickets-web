@@ -36,10 +36,11 @@ export class PublicoService {
   }
 
   /** Ficha de un evento activo por su `enlace`; 404 si no existe o no está activo. */
-  evento(enlace: string): Observable<ApiResponse<EventoPublico>> {
+  /** Con `cupon` (código de `?cupon=`) la ficha incluye la sección oculta que ese cupón desbloquea. */
+  evento(enlace: string, cupon?: string | null): Observable<ApiResponse<EventoPublico>> {
     return this.server.get<EventoPublico>(
       `publico/evento/${encodeURIComponent(enlace)}`,
-      undefined,
+      cupon ? { cupon } : undefined,
       {
         silencioso: true,
       },
@@ -56,10 +57,14 @@ export class PublicoService {
   }
 
   /** Secciones de una función con precio web vigente y disponibilidad. */
-  seccionesFuncion(uuidFuncion: string): Observable<ApiResponse<SeccionPublica[]>> {
+  /** Con `cupon` se incluye la sección oculta que ese cupón desbloquea. */
+  seccionesFuncion(
+    uuidFuncion: string,
+    cupon?: string | null,
+  ): Observable<ApiResponse<SeccionPublica[]>> {
     return this.server.get<SeccionPublica[]>(
       `publico/funcion/${uuidFuncion}/secciones`,
-      undefined,
+      cupon ? { cupon } : undefined,
       {
         silencioso: true,
       },

@@ -18,6 +18,10 @@ const funcion = (n: number, extra: Partial<FuncionPublica> = {}): FuncionPublica
   carga_datos: false,
   reglamento_acepta: false,
   cantidad_max: 6,
+  cantidad_min_compra: null,
+  cantidad_max_compra: null,
+  estado_venta: 'disponible',
+  secciones: [],
   promociones: [],
   lugar: {
     nombre: 'Teatro del Lago',
@@ -145,6 +149,58 @@ describe('EventoComponent', () => {
     el.querySelectorAll<HTMLButtonElement>('.funcion')[1].click();
     fixture.detectChanges();
     expect(el.querySelector('[data-test="promo-elegida"]')).toBeNull();
+  });
+
+  it('anuncia por sección "Próximamente desde" y "Venta cerrada", y los límites por compra', () => {
+    responder({
+      ...EVENTO,
+      funciones: [
+        funcion(2, {
+          cantidad_min_compra: 2,
+          cantidad_max_compra: 4,
+          secciones: [
+            {
+              uuid: 's-1',
+              nombre: 'Platea',
+              tiene_ubicacion: true,
+              cantidad_min: null,
+              cantidad_max: 4,
+              estado_venta: 'proximamente',
+              venta_desde: '2027-01-10T15:00:00.000Z',
+              venta_hasta: null,
+            },
+            {
+              uuid: 's-2',
+              nombre: 'Campo',
+              tiene_ubicacion: false,
+              cantidad_min: null,
+              cantidad_max: 4,
+              estado_venta: 'cerrada',
+              venta_desde: null,
+              venta_hasta: '2026-01-01T00:00:00.000Z',
+            },
+            {
+              uuid: 's-3',
+              nombre: 'Pullman',
+              tiene_ubicacion: false,
+              cantidad_min: null,
+              cantidad_max: 4,
+              estado_venta: 'disponible',
+              venta_desde: null,
+              venta_hasta: null,
+            },
+          ],
+        }),
+      ],
+    });
+    const el = fixture.nativeElement as HTMLElement;
+    const avisos = Array.from(el.querySelectorAll('[data-test="estado-seccion"]')).map((e) =>
+      e.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(avisos).toEqual(['Platea: Próximamente desde 10/01 12:00', 'Campo: Venta cerrada']);
+    expect(el.querySelector('[data-test="limites"]')?.textContent).toContain(
+      'Mínimo 2 / Máximo 4 por compra',
+    );
   });
 
   it('guarda el cupón que llega por link y lo anuncia en la ficha', () => {

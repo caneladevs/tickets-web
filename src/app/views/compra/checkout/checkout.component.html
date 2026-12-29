@@ -207,6 +207,13 @@
           </article>
         }
 
+        @if (hayBonosAutomaticos()) {
+          <p class="paso__ayuda" data-test="bono-automatico">
+            El número de tu bono se asigna automáticamente al confirmar la compra: te llega en la
+            entrada.
+          </p>
+        }
+
         <!-- 4. envío -->
         @if (o.formas_envio.length > 0) {
           <article class="paso" data-test="envio">

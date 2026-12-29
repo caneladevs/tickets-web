@@ -26,7 +26,7 @@ export class CompraService {
   }
 
   /**
-   * Reserva entradas (venta Creada, vence a los 20 minutos). Errores de negocio con `status`
+   * Reserva entradas (venta Creada; `vence` lo fija la API). Errores de negocio con `status`
    * `'error'` y `code`: `VENTA_EN_CURSO` (uuid de la compra en curso en `datos.uuid`),
    * `UBICACION_OCUPADA`, `SIN_DISPONIBILIDAD`.
    */

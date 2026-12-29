@@ -7,6 +7,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
@@ -16,6 +17,7 @@ import { ImageModule } from 'primeng/image';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
 import { guardarCuponPendiente, verCuponPendiente } from '../../shared/helpers/cupon-pendiente';
+import { fechaCorta } from '../../shared/helpers/fecha-corta';
 import { alFallarImagen, urlImagen } from '../../shared/helpers/imagenes';
 import { EventoPublico, FuncionPublica } from '../../shared/models/publico.model';
 import { BrandService } from '../../shared/services/brand.service';
@@ -146,7 +148,8 @@ export class EventoComponent {
   constructor() {
     effect(() => {
       const enlace = this.enlace();
-      this.cargar(enlace);
+      // el cupón del link se lee sin seguirlo: un cambio de cupón no vuelve a pedir la ficha
+      untracked(() => this.cargar(enlace));
     });
     effect(() => {
       guardarCuponPendiente(this.cupon());
@@ -177,24 +180,53 @@ export class EventoComponent {
     return funcion.fechaString.split(' ')[1] ?? '';
   }
 
+  /** Secciones de la función que todavía no abrieron o ya cerraron la venta web, con su texto. */
+  protected seccionesConAviso(funcion: FuncionPublica): { nombre: string; texto: string }[] {
+    return (funcion.secciones ?? [])
+      .filter((s) => s.estado_venta !== 'disponible')
+      .map((s) => ({
+        nombre: s.nombre,
+        texto:
+          s.estado_venta === 'proximamente'
+            ? s.venta_desde
+              ? `Próximamente desde ${fechaCorta(s.venta_desde)}`
+              : 'Próximamente'
+            : 'Venta cerrada',
+      }));
+  }
+
+  /** "Mínimo N / Máximo M por compra" de la función (los límites por sección se ven al elegir). */
+  protected textoLimites(funcion: FuncionPublica): string {
+    const partes: string[] = [];
+    if (funcion.cantidad_min_compra && funcion.cantidad_min_compra > 1)
+      partes.push(`Mínimo ${funcion.cantidad_min_compra}`);
+    const maximos = [funcion.cantidad_max_compra, funcion.cantidad_max].filter(
+      (v): v is number => !!v && v > 0,
+    );
+    if (maximos.length) partes.push(`Máximo ${Math.min(...maximos)}`);
+    return partes.length ? `${partes.join(' / ')} por compra` : '';
+  }
+
   private cargar(enlace: string): void {
     this.cargando.set(true);
     this.evento.set(null);
-    this.publico.evento(enlace).subscribe({
-      next: (res) => {
-        if (res.status !== 'success' || !res.records) {
-          void this.router.navigate(['/error']);
-          return;
-        }
-        const evento = res.records;
-        this.evento.set(evento);
-        this.funcionElegida.set(evento.funciones[0]?.uuid ?? null);
-        this.title.setTitle(`${evento.nombre} | ${this.brand.nombre()}`);
-        // TIC-64: SeoService.evento(evento) (Open Graph y Twitter card con la imagen de encabezado).
-        this.cargando.set(false);
-      },
-      error: () => void this.router.navigate(['/error']),
-    });
+    this.publico
+      .evento(enlace, this.cupon()?.trim().toUpperCase() || verCuponPendiente())
+      .subscribe({
+        next: (res) => {
+          if (res.status !== 'success' || !res.records) {
+            void this.router.navigate(['/error']);
+            return;
+          }
+          const evento = res.records;
+          this.evento.set(evento);
+          this.funcionElegida.set(evento.funciones[0]?.uuid ?? null);
+          this.title.setTitle(`${evento.nombre} | ${this.brand.nombre()}`);
+          // TIC-64: SeoService.evento(evento) (Open Graph y Twitter card con la imagen de encabezado).
+          this.cargando.set(false);
+        },
+        error: () => void this.router.navigate(['/error']),
+      });
   }
 }
 

@@ -13,9 +13,11 @@ export interface ReservaDto {
   /** Secciones numeradas: uuids de `tic_ubicacion`. */
   uuids_ubicacion?: string[];
   codigo_rn?: string | null;
+  /** Cupón que desbloquea una sección oculta; el checkout lo aplica como promoción. */
+  codigo_cupon?: string | null;
 }
 
-/** Respuesta de la reserva: la venta recién creada (estado Creada, vence a los 20 minutos). */
+/** Respuesta de la reserva: la venta recién creada (estado Creada; `vence` lo fija la API según el evento o el parámetro VENTA_RESERVA_MIN). */
 export interface VentaReservada {
   uuid: string;
   id_estado: number;
@@ -44,12 +46,16 @@ export interface VentaWebUbicacion {
   descartada: boolean;
   acreditada: boolean;
   fecha_acreditacion: string | null;
-  /** numero_desde / numero_hasta: la sección vende bonos numerados y el comprador elige el número. */
+  /**
+   * numero_desde / numero_hasta: la sección vende bonos numerados y el comprador elige el número,
+   * salvo con numero_automatico (lo asigna el sistema al confirmar la compra).
+   */
   seccion: {
     nombre: string;
     tiene_ubicacion: boolean;
     numero_desde?: number | null;
     numero_hasta?: number | null;
+    numero_automatico?: boolean;
   } | null;
   /** Número de bono elegido (secciones con rango). */
   numero_bono?: string | null;
@@ -170,3 +176,9 @@ export interface MapaSeccionPublico {
 export const CODIGO_VENTA_EN_CURSO = 'VENTA_EN_CURSO';
 export const CODIGO_UBICACION_OCUPADA = 'UBICACION_OCUPADA';
 export const CODIGO_SIN_DISPONIBILIDAD = 'SIN_DISPONIBILIDAD';
+/** Límites y ventana de venta al reservar (400): el mensaje del backend trae los números. */
+export const CODIGO_CANTIDAD_MINIMA = 'CANTIDAD_MINIMA';
+export const CODIGO_CANTIDAD_MAXIMA = 'CANTIDAD_MAXIMA';
+export const CODIGO_VENTA_NO_ABIERTA = 'VENTA_NO_ABIERTA';
+export const CODIGO_VENTA_CERRADA = 'VENTA_CERRADA';
+export const CODIGO_SECCION_OCULTA = 'SECCION_OCULTA';

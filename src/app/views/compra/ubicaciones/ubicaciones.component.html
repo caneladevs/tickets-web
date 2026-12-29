@@ -56,7 +56,7 @@
                       · butacas numeradas
                     }
                   } @else {
-                    Agotada
+                    {{ estadoSeccion(s) }}
                   }
                 </small>
               </span>
@@ -130,13 +130,16 @@
           } @else {
             <p-message severity="warn" text="No se pudo cargar el mapa de la sección." />
           }
+          @if (s.cantidad_min && s.cantidad_min > 1) {
+            <small data-test="limites" class="block mt-2">{{ textoLimites() }}</small>
+          }
         } @else {
           <div class="field cantidad">
             <label for="cantidad">Cantidad de entradas</label>
             <p-inputnumber
               inputId="cantidad"
               [(ngModel)]="cantidad"
-              [min]="1"
+              [min]="minCantidad()"
               [max]="maxCantidad()"
               [showButtons]="true"
               buttonLayout="horizontal"
@@ -144,7 +147,9 @@
               decrementButtonIcon="pi pi-minus"
               [inputStyle]="{ width: '4rem', textAlign: 'center' }"
             />
-            <small>Hasta {{ maxCantidad() }} por compra · {{ s.disponibles }} disponibles</small>
+            <small data-test="limites"
+              >{{ textoLimites() }} · {{ s.disponibles }} disponibles</small
+            >
           </div>
         }
 
@@ -190,7 +195,10 @@
             {{ aviso.texto }}
           </p>
         }
-        <p class="resumen__nota">Al reservar tenés 20 minutos para completar la compra.</p>
+        <p class="resumen__nota">
+          Al reservar tenés unos minutos para completar la compra; el tiempo exacto se muestra en el
+          siguiente paso.
+        </p>
         <p-button
           label="Reservar"
           icon="pi pi-arrow-right"
