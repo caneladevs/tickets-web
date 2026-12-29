@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Title } from '@angular/platform-browser';
+import { Meta, Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
 import { EventoPublico, FuncionPublica, PromocionPublica } from '../../shared/models/publico.model';
@@ -103,6 +103,15 @@ describe('EventoComponent', () => {
     http.expectOne('/api/publico/evento/noche-de-jazz').flush({ records: evento, message: 'ok' });
     fixture.detectChanges();
   }
+
+  it('carga el título y los metadatos para compartir', () => {
+    responder();
+    const meta = TestBed.inject(Meta);
+    const og = (clave: string) => meta.getTag(`property='og:${clave}'`)?.content;
+    expect(og('title')).toContain('Noche de Jazz');
+    expect(og('image')).toBe(`${location.origin}/api/uploads/tic_evento/enc.png`);
+    expect(og('url')).toBe(`${location.origin}/evento/noche-de-jazz`);
+  });
 
   it('muestra skeleton mientras carga y luego la ficha completa', () => {
     const el = fixture.nativeElement as HTMLElement;

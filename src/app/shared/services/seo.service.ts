@@ -17,10 +17,9 @@ const DESCRIPCION_BASE = 'Comprá tus entradas online.';
 /**
  * Título y metadatos por página: `Title`, `meta description`, Open Graph y Twitter card.
  *
- * Sin SSR, los bots que no ejecutan JavaScript (WhatsApp, Facebook, Twitter) ven solo el
- * `index.html` estático, así que el OG por evento solo lo leen los que sí renderizan (Google).
- * La decisión de prerender o SSR para las fichas queda para cuando se mida la indexación real
- * (TIC-64): el servicio ya deja los metadatos listos para cualquiera de los dos.
+ * Los que no ejecutan JavaScript (WhatsApp, Facebook, X) no ven estos cambios: para ellos Caddy
+ * escribe las etiquetas del evento en el HTML (`docker/evento.html`). Este servicio las mantiene al
+ * día mientras se navega dentro de la aplicación.
  */
 @Injectable({ providedIn: 'root' })
 export class SeoService {
@@ -83,6 +82,10 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:type', content: m.tipo });
     this.meta.updateTag({ name: 'twitter:title', content: m.titulo });
     this.meta.updateTag({ name: 'twitter:description', content: m.descripcion });
+    // Medidas de la imagen que escribió el servidor: ya no valen si cambia la imagen.
+    for (const dato of ['type', 'width', 'height']) {
+      this.meta.removeTag(`property='og:image:${dato}'`);
+    }
     if (m.imagen) {
       this.meta.updateTag({ property: 'og:image', content: m.imagen });
       this.meta.updateTag({ name: 'twitter:image', content: m.imagen });

@@ -1,0 +1,10 @@
+{{- /* Página de /evento/:enlace: el index.html del build con las etiquetas del evento que arma la
+API (título, descripción, imagen), para la vista previa al compartir el link. Si la API no responde
+o el evento no existe, sale el index.html tal cual. */ -}}
+{{- $pagina := readFile "/index.html" -}}
+{{- $etiquetas := httpInclude (printf "/_compartir/%s" (.OriginalReq.URL.EscapedPath | trimPrefix "/evento/" | trimSuffix "/")) -}}
+{{- if hasPrefix "<!--compartir-->" $etiquetas -}}
+{{- regexReplaceAllLiteral "(?s)<title>.*?<meta name=\"description\"[^>]*>" $pagina $etiquetas -}}
+{{- else -}}
+{{- $pagina -}}
+{{- end -}}

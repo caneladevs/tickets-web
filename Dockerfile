@@ -23,7 +23,10 @@ RUN apk add --no-cache --virtual .setcap libcap \
     && addgroup -S web && adduser -S -D -H -G web web \
     && chown -R web:web /config /data
 COPY docker/Caddyfile /etc/caddy/Caddyfile
+COPY docker/evento.html /etc/caddy/plantillas/evento.html
 COPY --from=build /app/dist/tickets-web/browser /srv
 LABEL com.caneladevs.tickets.release="web"
+# Dirección interna de la API, para la vista previa de los eventos al compartirlos.
+ENV API_URL=http://api:3001
 USER web
 EXPOSE 8080

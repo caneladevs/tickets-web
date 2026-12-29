@@ -24,7 +24,43 @@
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 	header @unhashed Cache-Control "no-cache"
 
+	# Etiquetas de la vista previa de un evento: las pide docker/evento.html a la API.
+	handle /_compartir/* {
+		uri replace /_compartir/ /api/publico/compartir/ 1
+		reverse_proxy {$API_URL:http://api:3001} {
+			transport http {
+				dial_timeout 2s
+				response_header_timeout 3s
+			}
+			# Evento inexistente o error de la API: vacío, y la ficha sale sin etiquetas propias.
+			@error status 4xx 5xx
+			handle_response @error {
+				respond "" 200
+			}
+		}
+	}
+
+	# Ficha de evento: index.html con el título, la descripción y la imagen del evento ya escritos,
+	# porque WhatsApp, Facebook y similares no ejecutan la aplicación.
+	@evento path_regexp ^/evento/[^/]+/?$
+	handle @evento {
+		root * /etc/caddy/plantillas
+		rewrite * /evento.html
+		templates {
+			root /srv
+		}
+		file_server
+	}
+
+	# Si no se puede conectar con la API, lo mismo: vacío, y la ficha se entrega igual.
+	handle_errors {
+		@etiquetas expression `{http.request.orig_uri.path}.startsWith("/_compartir/")`
+		respond @etiquetas "" 200
+	}
+
 	# Fallback SPA para las rutas del cliente
-	try_files {path} /index.html
-	file_server
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
 }

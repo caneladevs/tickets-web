@@ -37,4 +37,13 @@ src/common/globals.ts      constantes públicas (estados de ubicación y venta);
 
 ## Docker
 
-`Dockerfile` compila la app y la sirve con Caddy en `:8080` (solo estáticos, fallback SPA). TLS y el enrutado de `/api` los hace el Caddy del borde definido en `tickets-backend/deploy/`.
+`Dockerfile` compila la app y la sirve con Caddy en `:8080` (estáticos y fallback SPA). TLS y el enrutado de `/api` los hace el Caddy del borde definido en `tickets-backend/deploy/`.
+
+### Vista previa al compartir un evento
+
+WhatsApp, Facebook y similares no ejecutan la aplicación: leen el HTML que entrega el servidor. En `/evento/:enlace`, Caddy usa `docker/evento.html` para escribir en `index.html` el título, la descripción y la imagen que arma la API en `/api/publico/compartir/:enlace`.
+
+- `API_URL` (por defecto `http://api:3001`) es la dirección interna de la API desde este contenedor.
+- El backend necesita `WEB_URL` con el dominio público: de ahí salen las direcciones absolutas.
+- Si la API no responde o el evento no existe, se entrega la página normal.
+- Con `pnpm start` no se ve: el servidor de desarrollo no pasa por Caddy.

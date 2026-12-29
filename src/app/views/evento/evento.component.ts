@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
@@ -27,6 +27,7 @@ import {
 import { CuotaOfrecida, EventoPublico, FuncionPublica } from '../../shared/models/publico.model';
 import { BrandService } from '../../shared/services/brand.service';
 import { PublicoService } from '../../shared/services/publico.service';
+import { SeoService } from '../../shared/services/seo.service';
 
 /** Red social o enlace del evento, con su ícono. */
 interface EnlaceRed {
@@ -74,7 +75,7 @@ export class EventoComponent {
   protected readonly brand = inject(BrandService);
   private readonly publico = inject(PublicoService);
   private readonly router = inject(Router);
-  private readonly title = inject(Title);
+  private readonly seo = inject(SeoService);
   private readonly sanitizer = inject(DomSanitizer);
 
   protected readonly evento = signal<EventoPublico | null>(null);
@@ -235,8 +236,12 @@ export class EventoComponent {
           const evento = res.records;
           this.evento.set(evento);
           this.funcionElegida.set(evento.funciones[0]?.uuid ?? null);
-          this.title.setTitle(`${evento.nombre} | ${this.brand.nombre()}`);
-          // TIC-64: SeoService.evento(evento) (Open Graph y Twitter card con la imagen de encabezado).
+          this.seo.evento({
+            nombre: evento.nombre,
+            descripcion: evento.descripcion,
+            imagenUrl: this.rutaPrincipal() ? this.imagenPrincipal() : null,
+            url: `/evento/${encodeURIComponent(evento.enlace ?? enlace)}`,
+          });
           this.cargando.set(false);
         },
         error: () => void this.router.navigate(['/error']),
