@@ -99,10 +99,9 @@ export const BUTACA_TIPOS = {
 export const VARIACIONES = { DESCUENTO: 1420, RECARGO: 1421 } as const;
 /** VARIACION_MODO 1 todo, 2 monto, 3 sc (servicio). */
 export const VARIACION_MODOS = { TODO: 1440, MONTO: 1441, SERVICIO: 1442 } as const;
-/** fp_promocion.validacion 0 sin validación, 1 tarjeta Club RN, 2 cupón. */
+/** fp_promocion.validacion 0 sin validación, 2 cupón. */
 export const PROMOCION_VALIDACIONES = {
   SIN_VALIDACION: 1460,
-  TARJETA_CLUB: 1461,
   CUPON: 1462,
 } as const;
 /** TIPO_FORMA_PAGO 1..3; los tipos viejos 5..8 (pasarelas) pasan a PASARELA + id_pasarela. */

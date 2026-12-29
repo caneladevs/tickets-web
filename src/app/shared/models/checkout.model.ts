@@ -53,7 +53,6 @@ export interface PromocionCheckout {
   id_validacion: number;
   /** Sin validación: se puede preseleccionar sin pedir nada al comprador. */
   automatica: boolean;
-  requiere_codigo_rn: boolean;
   cantidad_base: number;
   cantidad_multiplo: number;
   cantidad_minima: number;
@@ -137,7 +136,6 @@ export interface CompletarVentaDto {
   id_forma_envio?: number | null;
   id_promocion?: number | null;
   codigo_cupon?: string | null;
-  codigo_rn?: string | null;
   comprador?: CompradorDto | null;
   datos_envio?: DatosEnvioDto | null;
   datos_entradas?: DatoEntradaDto[] | null;

@@ -67,7 +67,6 @@ export interface PromocionPublica {
   /** Texto listo para mostrar, armado por la API: "2x1 llevando 2 entradas". */
   texto: string;
   automatica: boolean;
-  requiere_codigo_rn: boolean;
   cantidad_base: number;
   cantidad_multiplo: number;
   /** Desde cuántas entradas aplica. */

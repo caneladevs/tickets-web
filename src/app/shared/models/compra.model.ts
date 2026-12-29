@@ -12,7 +12,6 @@ export interface ReservaDto {
   cantidad?: number;
   /** Secciones numeradas: uuids de `tic_ubicacion`. */
   uuids_ubicacion?: string[];
-  codigo_rn?: string | null;
   /** Cupón que desbloquea una sección oculta; el checkout lo aplica como promoción. */
   codigo_cupon?: string | null;
   /** Token del aviso de lista de espera: permite reservar el cupo apartado aunque figure agotada. */
@@ -135,7 +134,6 @@ export interface VentaWeb {
   monto_envio: number;
   monto_forma_pago: number;
   monto_final: number;
-  codigo_rn: string | null;
   codigo_retiro: string | null;
   fecha_retiro: string | null;
   reglamento_aceptado: boolean;

@@ -177,20 +177,6 @@
             >
           </div>
         }
-
-        <div class="field codigo-rn">
-          <label for="codigo_rn">Código de tarjeta del club (opcional)</label>
-          <input
-            pInputText
-            id="codigo_rn"
-            type="text"
-            maxlength="50"
-            autocomplete="off"
-            placeholder="Si tenés una promoción con tarjeta"
-            [value]="codigoRn()"
-            (input)="onCodigoRn($event)"
-          />
-        </div>
       </div>
 
       <aside class="resumen" aria-label="Resumen">

@@ -157,7 +157,6 @@ export class CheckoutComponent {
     }),
     entradas: this.fb.array<GrupoEntrada>([]),
     codigo_cupon: ['', Validators.maxLength(50)],
-    codigo_rn: ['', Validators.maxLength(50)],
     adicionales: ['', Validators.maxLength(1000)],
     reglamento_aceptado: [false],
   });
@@ -177,7 +176,6 @@ export class CheckoutComponent {
   /** La forma de pago elegida ofrece más de una opción de cuotas. */
   protected readonly cuotasVisibles = computed(() => (this.formaPago()?.cuotas.length ?? 0) > 1);
   protected readonly pideDatosEnvio = computed(() => !!this.formaEnvio()?.datos_adicionales);
-  protected readonly pideCodigoRn = computed(() => !!this.promocion()?.requiere_codigo_rn);
   protected readonly pideReglamento = computed(() => !!this.opciones()?.funcion.reglamento_acepta);
   protected readonly ocupado = computed(() => this.guardando() || this.pagando());
   /** Total que ve el comprador: el de la cuota elegida o el recalculado por la API. */
@@ -273,7 +271,6 @@ export class CheckoutComponent {
       localidad: c?.localidad ?? '',
     });
     this.form.controls.reglamento_aceptado.setValue(venta.reglamento_aceptado);
-    this.form.controls.codigo_rn.setValue(venta.codigo_rn ?? '');
 
     const entradas = this.form.controls.entradas;
     entradas.clear({ emitEvent: false });
@@ -401,7 +398,7 @@ export class CheckoutComponent {
       this.cuponAplicado.set(null);
       this.form.controls.codigo_cupon.setValue('');
     }
-    if (!this.pideCodigoRn()) void this.aplicar();
+    void this.aplicar();
   }
 
   protected async aplicarCupon(): Promise<void> {
@@ -430,11 +427,6 @@ export class CheckoutComponent {
       g.markAllAsTouched();
       return;
     }
-    await this.aplicar();
-  }
-
-  protected async guardarCodigoRn(): Promise<void> {
-    if (!this.form.controls.codigo_rn.value.trim()) return;
     await this.aplicar();
   }
 
@@ -519,7 +511,6 @@ export class CheckoutComponent {
       id_forma_envio: this.idFormaEnvio(),
       id_promocion: codigoCupon ? null : this.idPromocion(),
       codigo_cupon: codigoCupon,
-      codigo_rn: this.pideCodigoRn() ? limpiar(v.codigo_rn) : null,
       comprador,
       datos_envio: this.pideDatosEnvio()
         ? {
@@ -559,10 +550,6 @@ export class CheckoutComponent {
     }
     if (!this.idFormaPago()) {
       this.errorPago.set('Elegí una forma de pago.');
-      return;
-    }
-    if (this.pideCodigoRn() && !this.form.controls.codigo_rn.value.trim()) {
-      this.errorPago.set('La promoción pide el código de la tarjeta o del club.');
       return;
     }
     if (this.pideReglamento() && !this.form.controls.reglamento_aceptado.value) {

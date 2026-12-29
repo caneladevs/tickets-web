@@ -101,7 +101,6 @@ export class UbicacionesComponent {
   protected readonly cargandoMapa = signal(false);
   protected readonly seleccionadas = signal<string[]>([]);
   protected readonly cantidad = signal(1);
-  protected readonly codigoRn = signal('');
   protected readonly nivelZoom = signal(1);
   protected readonly reservando = signal(false);
 
@@ -359,10 +358,6 @@ export class UbicacionesComponent {
     this.nivelZoom.update((n) => Math.min(ZOOMS.length - 1, Math.max(0, n + delta)));
   }
 
-  protected onCodigoRn(event: Event) {
-    this.codigoRn.set((event.target as HTMLInputElement).value.trim());
-  }
-
   /** Arma el pedido con lo elegido; null si no hay nada que reservar. */
   protected armarReserva(): ReservaDto | null {
     const s = this.seccion();
@@ -370,8 +365,6 @@ export class UbicacionesComponent {
     const dto: ReservaDto = { uuid_funcion: this.uuidFuncion(), uuid_seccion: s.uuid };
     if (s.tiene_ubicacion) dto.uuids_ubicacion = [...this.seleccionadas()];
     else dto.cantidad = this.cantidad();
-    const rn = this.codigoRn();
-    if (rn) dto.codigo_rn = rn;
     const cupon = verCuponPendiente();
     if (cupon) dto.codigo_cupon = cupon;
     return dto;

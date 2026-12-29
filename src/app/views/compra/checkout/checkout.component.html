@@ -376,22 +376,6 @@
                 </li>
               }
             </ul>
-            @if (pideCodigoRn()) {
-              <div class="subpaso cupon" data-test="codigo-rn">
-                <div class="field required">
-                  <label for="codigo-rn">Código de la tarjeta o del club</label>
-                  <input id="codigo-rn" pInputText formControlName="codigo_rn" />
-                </div>
-                <p-button
-                  type="button"
-                  label="Validar"
-                  severity="secondary"
-                  size="small"
-                  [loading]="guardando()"
-                  (onClick)="guardarCodigoRn()"
-                />
-              </div>
-            }
           }
           <div class="subpaso cupon" data-test="cupon">
             @if (cuponAplicado()) {

@@ -39,7 +39,6 @@ const PROMO_2X1: PromocionPublica = {
   detalle: null,
   texto: '2x1 llevando 2 entradas',
   automatica: true,
-  requiere_codigo_rn: false,
   cantidad_base: 2,
   cantidad_multiplo: 2,
   cantidad_minima: 2,
