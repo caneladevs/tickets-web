@@ -1,6 +1,6 @@
 // espejo de tickets-frontend (shared/components/mapa-butacas): mantener iguales a mano.
 // Origen: ticketera/admin_chocon_migrate/src/app/boleteria/boleteria-ubicacion-leyenda
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { BUTACA_TIPOS, UBICACION_ESTADOS } from '../../../../../common/globals';
 import { ButacaComponent } from '../butaca/butaca.component';
 import { UbicacionMapa } from '../mapa-butacas.model';
@@ -9,6 +9,8 @@ interface ItemLeyenda {
   etiqueta: string;
   butaca: UbicacionMapa;
   estado: number;
+  /** Depende de las ventas de una función: no aplica al plano de un lugar. */
+  deVenta?: boolean;
 }
 
 const butaca = (id_tipo_butaca: number): UbicacionMapa => ({
@@ -22,16 +24,23 @@ const butaca = (id_tipo_butaca: number): UbicacionMapa => ({
 /** Referencia de colores del mapa: estados por función y los dos tipos especiales. */
 export const ITEMS_LEYENDA: ItemLeyenda[] = [
   { etiqueta: 'Libre', butaca: butaca(BUTACA_TIPOS.NORMAL), estado: UBICACION_ESTADOS.LIBRE },
-  { etiqueta: 'Ocupada', butaca: butaca(BUTACA_TIPOS.NORMAL), estado: UBICACION_ESTADOS.OCUPADA },
+  {
+    etiqueta: 'Ocupada',
+    butaca: butaca(BUTACA_TIPOS.NORMAL),
+    estado: UBICACION_ESTADOS.OCUPADA,
+    deVenta: true,
+  },
   {
     etiqueta: 'Seleccionada',
     butaca: butaca(BUTACA_TIPOS.NORMAL),
     estado: UBICACION_ESTADOS.SELECCIONADA,
+    deVenta: true,
   },
   {
     etiqueta: 'Reservada',
     butaca: butaca(BUTACA_TIPOS.NORMAL),
     estado: UBICACION_ESTADOS.RESERVADA,
+    deVenta: true,
   },
   {
     etiqueta: 'Discapacitado',
@@ -51,7 +60,7 @@ export const ITEMS_LEYENDA: ItemLeyenda[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="leyenda" aria-label="Leyenda del mapa">
-      @for (item of items; track item.etiqueta) {
+      @for (item of items(); track item.etiqueta) {
         <li class="leyenda__item">
           <app-butaca
             [butaca]="item.butaca"
@@ -84,5 +93,8 @@ export const ITEMS_LEYENDA: ItemLeyenda[] = [
 })
 export class MapaLeyendaComponent {
   readonly size = input(20);
-  protected readonly items = ITEMS_LEYENDA;
+  readonly conVentas = input(true);
+  protected readonly items = computed(() =>
+    ITEMS_LEYENDA.filter((i) => this.conVentas() || !i.deVenta),
+  );
 }

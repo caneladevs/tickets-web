@@ -62,7 +62,7 @@ describe('MapaButacasComponent (lectura y selección)', () => {
   it('renderiza la grilla con alias de filas y una butaca por celda', () => {
     const { el } = crear('lectura');
     expect(el.querySelectorAll('tbody tr').length).toBe(2);
-    expect(el.querySelectorAll('app-butaca').length).toBe(6 + 6); // grilla + leyenda
+    expect(el.querySelectorAll('app-butaca').length).toBe(6 + 3); // grilla + leyenda sin estados de venta
     expect(el.querySelector('.mapa__cabecera--fila')?.textContent?.trim()).toBe('A');
     expect(el.querySelector('table')?.getAttribute('role')).toBe('grid');
   });

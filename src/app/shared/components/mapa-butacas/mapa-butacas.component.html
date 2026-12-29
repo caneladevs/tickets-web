@@ -61,5 +61,5 @@
 </div>
 
 @if (leyenda()) {
-  <app-mapa-leyenda class="mapa__leyenda" />
+  <app-mapa-leyenda class="mapa__leyenda" [conVentas]="modo() === 'seleccion'" />
 }
