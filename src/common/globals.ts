@@ -65,7 +65,6 @@ export const EVENTO_CATEGORIAS = {
   FIESTA_POPULAR: 1285,
 } as const;
 /** ev_evento.tipo 1 interno, 2 externo. */
-export const EVENTO_TIPOS = { INTERNO: 1300, EXTERNO: 1301 } as const;
 /** ESTADO_ACTIVO..ESTADO_FINALIZADO (1..4) de globals.js, para eventos. */
 export const EVENTO_ESTADOS = {
   ACTIVO: 1320,
