@@ -37,7 +37,7 @@
     }
 
     <div class="detalle__acciones">
-      @if (finalizada()) {
+      @if (finalizada() && tieneEntradasPropias()) {
         <p-button label="Descargar entradas" icon="pi pi-download" (onClick)="descargar()" />
       }
       <p-button
@@ -62,11 +62,45 @@
               @if (e.nro_entrada) {
                 <span class="detalle__muted">Entrada N° {{ e.nro_entrada }}</span>
               }
+              @if (e.transferida) {
+                <span class="entrada__transferida" data-test="transferida">
+                  <i class="pi pi-send" aria-hidden="true"></i>
+                  {{ e.titularString || 'Transferida a otra cuenta' }}
+                </span>
+              } @else if (e.transferencia_pendiente; as t) {
+                <span class="entrada__pendiente" data-test="pendiente">
+                  <i class="pi pi-clock" aria-hidden="true"></i>
+                  Transferencia pendiente a {{ t.email }} (vence {{ t.fechaVenceString }} hs)
+                </span>
+              }
             </span>
             <span class="entrada__lado">
               <span>{{ e.monto_total | currency: 'ARS' : 'symbol-narrow' : '1.2-2' }}</span>
               @if (e.acreditada) {
                 <p-tag value="Acreditada" severity="success" />
+              }
+              @if (e.transferida) {
+                <p-tag value="Transferida" severity="secondary" />
+              } @else if (e.transferencia_pendiente; as t) {
+                <p-button
+                  label="Cancelar"
+                  icon="pi pi-times"
+                  size="small"
+                  severity="secondary"
+                  [text]="true"
+                  [loading]="cancelando() === t.uuid"
+                  (onClick)="cancelarTransferencia(e)"
+                  data-test="cancelar-transferencia"
+                />
+              } @else if (e.transferible) {
+                <p-button
+                  label="Transferir"
+                  icon="pi pi-send"
+                  size="small"
+                  [outlined]="true"
+                  (onClick)="abrirTransferir(e)"
+                  data-test="transferir"
+                />
               }
             </span>
           </li>
@@ -115,6 +149,82 @@
         }
       </dl>
     </section>
+
+    <p-dialog
+      header="Transferir entrada"
+      [visible]="transfiriendo() !== null"
+      (visibleChange)="$event ? null : cerrarTransferir()"
+      [modal]="true"
+      [dismissableMask]="!enviando()"
+      [closable]="!enviando()"
+      [style]="{ width: 'min(28rem, 95vw)' }"
+    >
+      @if (transfiriendo(); as e) {
+        <form
+          [formGroup]="formTransferencia"
+          (ngSubmit)="transferir()"
+          novalidate
+          class="transferir"
+          data-test="form-transferir"
+        >
+          <p class="transferir__intro">
+            Le mandamos un correo a quien elijas con un link para aceptar
+            <strong>{{ etiquetaEntrada(e) }}</strong>. Hasta que la acepte, la entrada sigue siendo
+            tuya y podés cancelar. Al aceptarla, tu código QR deja de servir y la entrada pasa a su
+            nombre.
+          </p>
+          <div class="field required">
+            <label for="transferir-email">Email de quien la recibe</label>
+            <input
+              pInputText
+              id="transferir-email"
+              type="email"
+              formControlName="email"
+              autocomplete="off"
+              [invalid]="invalidoTransferencia('email')"
+              [attr.aria-invalid]="invalidoTransferencia('email')"
+              fluid
+            />
+            @if (invalidoTransferencia('email')) {
+              <small class="p-error">Ingresá un email válido.</small>
+            }
+          </div>
+          <div class="field">
+            <label for="transferir-mensaje">Mensaje (opcional)</label>
+            <textarea
+              pTextarea
+              id="transferir-mensaje"
+              formControlName="mensaje"
+              rows="3"
+              maxlength="250"
+              fluid
+            ></textarea>
+          </div>
+          @if (errorTransferencia(); as mensaje) {
+            <p-message severity="error" icon="pi pi-exclamation-circle" role="alert">{{
+              mensaje
+            }}</p-message>
+          }
+          <div class="transferir__acciones">
+            <p-button
+              label="Volver"
+              severity="secondary"
+              [text]="true"
+              type="button"
+              [disabled]="enviando()"
+              (onClick)="cerrarTransferir()"
+            />
+            <p-button
+              label="Enviar"
+              icon="pi pi-send"
+              type="submit"
+              [loading]="enviando()"
+              data-test="enviar-transferencia"
+            />
+          </div>
+        </form>
+      }
+    </p-dialog>
 
     @if (c.pagos.length) {
       <section class="detalle__bloque">

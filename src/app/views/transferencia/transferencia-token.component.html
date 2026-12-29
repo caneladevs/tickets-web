@@ -1,0 +1,214 @@
+<section class="contenido transferencia">
+  @switch (vista()) {
+    @case ('cargando') {
+      <div class="tarjeta" aria-busy="true">
+        <p-skeleton shape="circle" size="4rem" />
+        <p-skeleton height="1.75rem" width="60%" />
+        <p-skeleton height="1rem" width="80%" />
+      </div>
+    }
+    @case ('error') {
+      <div class="tarjeta" data-test="error">
+        <i class="pi pi-times-circle tarjeta__icono tarjeta__icono--error" aria-hidden="true"></i>
+        <h1>No encontramos la transferencia</h1>
+        <p>{{ error() }}</p>
+        <p>
+          Revisá que el link sea el del correo completo. Si venció, pedile a quien te la envió que
+          la vuelva a ofrecer.
+        </p>
+        <div class="acciones">
+          <p-button label="Volver al inicio" routerLink="/" [text]="true" />
+        </div>
+      </div>
+    }
+    @case ('sin-sesion') {
+      @let l = landing()!;
+      <div class="tarjeta tarjeta--ok" data-test="sin-sesion">
+        <i class="pi pi-send tarjeta__icono tarjeta__icono--ok" aria-hidden="true"></i>
+        <h1>{{ l.origen }} te transfirió una entrada</h1>
+        <ng-container *ngTemplateOutlet="resumen; context: { $implicit: l }" />
+        <p>
+          Para quedártela tenés que ingresar con tu cuenta de Canela Tickets (la del email
+          <strong>{{ l.email_destino_oculto }}</strong> o cualquier otra). Si no tenés, creala en un
+          minuto: después volvés acá para aceptarla.
+        </p>
+        <div class="acciones">
+          <p-button
+            label="Iniciar sesión"
+            icon="pi pi-sign-in"
+            (onClick)="ingresar('login')"
+            data-test="login"
+          />
+          <p-button
+            label="Registrarme"
+            icon="pi pi-user-plus"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="ingresar('registro')"
+            data-test="registro"
+          />
+        </div>
+        <p class="transferencia__nota" data-test="plazo">
+          Tenés hasta las <strong>{{ l.fechaVenceString }} hs</strong> para aceptarla.
+        </p>
+      </div>
+    }
+    @case ('vigente') {
+      @let l = landing()!;
+      <div class="tarjeta tarjeta--ok" data-test="vigente">
+        <i class="pi pi-send tarjeta__icono tarjeta__icono--ok" aria-hidden="true"></i>
+        <h1>{{ l.origen }} te transfirió una entrada</h1>
+        <ng-container *ngTemplateOutlet="resumen; context: { $implicit: l }" />
+        <p>
+          Al aceptar, la entrada pasa a tu nombre con un código QR nuevo y el anterior deja de
+          servir. Si no la querés, podés rechazarla: sigue siendo de quien te la envió.
+        </p>
+        <div class="acciones">
+          <p-button
+            label="Aceptar la entrada"
+            icon="pi pi-check"
+            [loading]="procesando() === 'aceptar'"
+            [disabled]="procesando() === 'rechazar'"
+            (onClick)="aceptar()"
+            data-test="aceptar"
+          />
+          <p-button
+            label="Rechazar"
+            icon="pi pi-times"
+            severity="secondary"
+            [outlined]="true"
+            [loading]="procesando() === 'rechazar'"
+            [disabled]="procesando() === 'aceptar'"
+            (onClick)="rechazar()"
+            data-test="rechazar"
+          />
+        </div>
+        <p class="transferencia__nota" data-test="plazo">
+          Tenés hasta las <strong>{{ l.fechaVenceString }} hs</strong> para aceptarla.
+        </p>
+      </div>
+    }
+    @case ('aceptada') {
+      @let a = aceptada()!;
+      <div class="tarjeta tarjeta--ok" data-test="aceptada">
+        <i class="pi pi-check-circle tarjeta__icono tarjeta__icono--ok" aria-hidden="true"></i>
+        <h1>¡La entrada ya está a tu nombre!</h1>
+        <p>
+          Te mandamos un correo con tu entrada para <strong>{{ a.evento.nombre }}</strong>. También
+          podés verla y descargarla desde tus compras, en "Entradas recibidas".
+        </p>
+        <div class="acciones">
+          <p-button
+            label="Ir a mis compras"
+            icon="pi pi-arrow-right"
+            iconPos="right"
+            routerLink="/mi-perfil/compras"
+            data-test="mis-compras"
+          />
+          @if (a.evento.enlace) {
+            <a
+              pButton
+              label="Ver el evento"
+              icon="pi pi-ticket"
+              class="p-button-secondary p-button-outlined"
+              [routerLink]="['/evento', a.evento.enlace]"
+            ></a>
+          }
+        </div>
+      </div>
+    }
+    @case ('rechazada') {
+      <div class="tarjeta" data-test="rechazada">
+        <i
+          class="pi pi-info-circle tarjeta__icono tarjeta__icono--pendiente"
+          aria-hidden="true"
+        ></i>
+        <h1>Rechazaste la entrada</h1>
+        <p>
+          La entrada sigue siendo de quien te la envió. Si cambiás de idea, pedile que te la vuelva
+          a ofrecer.
+        </p>
+        <div class="acciones">
+          <p-button label="Volver al inicio" routerLink="/" [text]="true" />
+        </div>
+      </div>
+    }
+    @case ('no-vigente') {
+      @let l = landing()!;
+      <div class="tarjeta" data-test="no-vigente">
+        <i class="pi pi-clock tarjeta__icono tarjeta__icono--pendiente" aria-hidden="true"></i>
+        <h1>Esta transferencia ya no está disponible</h1>
+        <p data-test="estado">
+          @switch (l.id_estado) {
+            @case (ESTADOS.ACEPTADA) {
+              La entrada ya fue aceptada. Si fuiste vos, la encontrás en tus compras.
+            }
+            @case (ESTADOS.VENCIDA) {
+              El plazo para aceptarla venció el {{ l.fechaVenceString }} hs. Pedile a
+              {{ l.origen }} que la vuelva a ofrecer.
+            }
+            @case (ESTADOS.CANCELADA) {
+              {{ l.origen }} canceló la transferencia.
+            }
+            @case (ESTADOS.RECHAZADA) {
+              La transferencia fue rechazada.
+            }
+            @default {
+              Estado: {{ l.estadoString }}.
+            }
+          }
+        </p>
+        <ng-container *ngTemplateOutlet="resumen; context: { $implicit: l }" />
+        <div class="acciones">
+          @if (l.id_estado === ESTADOS.ACEPTADA) {
+            <p-button label="Ir a mis compras" routerLink="/mi-perfil/compras" />
+          }
+          <a
+            pButton
+            label="Ver el evento"
+            icon="pi pi-ticket"
+            class="p-button-secondary p-button-outlined"
+            [routerLink]="['/evento', l.evento.enlace]"
+          ></a>
+        </div>
+      </div>
+    }
+  }
+</section>
+
+<ng-template #resumen let-l>
+  <dl class="resumen">
+    <div>
+      <dt>Evento</dt>
+      <dd>{{ l.evento.nombre }}</dd>
+    </div>
+    <div>
+      <dt>Función</dt>
+      <dd>
+        {{ l.funcion.fechaString }} hs
+        @if (l.lugar) {
+          · {{ l.lugar }}
+        }
+      </dd>
+    </div>
+    <div>
+      <dt>Sección</dt>
+      <dd>
+        {{ l.seccion }}
+        @if (l.ubicacion) {
+          · {{ l.ubicacion }}
+        }
+      </dd>
+    </div>
+    <div>
+      <dt>De parte de</dt>
+      <dd>{{ l.origen }}</dd>
+    </div>
+    @if (l.mensaje) {
+      <div class="resumen__mensaje">
+        <dt>Mensaje</dt>
+        <dd>“{{ l.mensaje }}”</dd>
+      </div>
+    }
+  </dl>
+</ng-template>

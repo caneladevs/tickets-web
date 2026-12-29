@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { VENTA_ESTADOS } from '../../../../common/globals';
 import { AuthService } from '../../../shared/services/auth.service';
@@ -57,10 +57,12 @@ const COMPRA = {
 
 describe('CompraDetalleComponent', () => {
   const messageService = { add: vi.fn() };
+  const confirmation = { confirm: vi.fn() };
   let http: HttpTestingController;
 
   beforeEach(async () => {
     messageService.add.mockReset();
+    confirmation.confirm.mockReset();
     await TestBed.configureTestingModule({
       imports: [CompraDetalleComponent],
       providers: [
@@ -69,6 +71,7 @@ describe('CompraDetalleComponent', () => {
         provideHttpClientTesting(),
         providePrimeNG(),
         { provide: MessageService, useValue: messageService },
+        { provide: ConfirmationService, useValue: confirmation },
         {
           provide: AuthService,
           useValue: { mensajeError: (_e: unknown, porDefecto: string) => porDefecto },
@@ -130,5 +133,105 @@ describe('CompraDetalleComponent', () => {
     const navegar = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     crear(null);
     expect(navegar).toHaveBeenCalledWith(['/error']);
+  });
+
+  describe('transferencia de entradas (TIC-76)', () => {
+    const ENTRADAS = [
+      {
+        ...COMPRA.ubicaciones[0],
+        transferible: true,
+        transferida: false,
+        transferencia_pendiente: null,
+      },
+      {
+        ...COMPRA.ubicaciones[1],
+        transferible: false,
+        transferida: false,
+        transferencia_pendiente: {
+          uuid: 't-1',
+          email: 'ana@correo.com',
+          fecha_vence: '2027-01-01T14:06:17.000Z',
+          fechaVenceString: '01/01/2027 11:06',
+        },
+      },
+    ];
+
+    it('ofrece Transferir solo en la transferible y muestra la pendiente con Cancelar', () => {
+      const fixture = crear({ ...COMPRA, ubicaciones: ENTRADAS });
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelectorAll('[data-test="transferir"]').length).toBe(1);
+      expect(
+        el.querySelector('[data-test="pendiente"]')!.textContent!.replace(/\s+/g, ' '),
+      ).toContain('Transferencia pendiente a ana@correo.com (vence 01/01/2027 11:06 hs)');
+      el.querySelector<HTMLButtonElement>('[data-test="cancelar-transferencia"] button')!.click();
+      expect(confirmation.confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ header: 'Cancelar la transferencia' }),
+      );
+      confirmation.confirm.mock.calls[0][0].accept();
+      const req = http.expectOne('/api/tic-transferencia/web/t-1/cancelar');
+      expect(req.request.method).toBe('POST');
+      req.flush({ records: { uuid: 't-1' }, message: 'Cancelaste la transferencia' });
+      http.expectOne('/api/tic-venta/web/v-1').flush({ records: COMPRA, message: 'ok' });
+      expect(messageService.add).toHaveBeenCalledWith(
+        expect.objectContaining({ summary: 'Transferencia cancelada' }),
+      );
+    });
+
+    it('transfiere desde el diálogo y muestra el error del backend si lo hay', () => {
+      const fixture = crear({ ...COMPRA, ubicaciones: ENTRADAS });
+      const el = fixture.nativeElement as HTMLElement;
+      el.querySelector<HTMLButtonElement>('[data-test="transferir"] button')!.click();
+      fixture.detectChanges();
+      const c = fixture.componentInstance as unknown as {
+        formTransferencia: { setValue: (v: { email: string; mensaje: string }) => void };
+        transferir: () => void;
+        errorTransferencia: () => string | null;
+        transfiriendo: () => unknown;
+      };
+      expect(c.transfiriendo()).not.toBeNull();
+      c.formTransferencia.setValue({ email: 'ana@correo.com', mensaje: 'Tomá' });
+      c.transferir();
+      let req = http.expectOne('/api/tic-transferencia/web');
+      expect(req.request.body).toEqual({
+        uuid_entrada: 'u-1',
+        email: 'ana@correo.com',
+        mensaje: 'Tomá',
+      });
+      req.flush(
+        {
+          records: 409,
+          message: 'La entrada ya fue utilizada para ingresar',
+          code: 'ENTRADA_ACREDITADA',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
+      expect(c.errorTransferencia()).toBe('La entrada ya fue utilizada para ingresar');
+      expect(c.transfiriendo()).not.toBeNull();
+      c.transferir();
+      req = http.expectOne('/api/tic-transferencia/web');
+      req.flush({ records: { uuid: 't-2' }, message: 'Le enviamos un correo' });
+      expect(c.transfiriendo()).toBeNull();
+      expect(messageService.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'success', detail: 'Le enviamos un correo' }),
+      );
+      http.expectOne('/api/tic-venta/web/v-1').flush({ records: COMPRA, message: 'ok' });
+    });
+
+    it('con la entrada transferida muestra el titular y sin entradas propias no ofrece la descarga', () => {
+      const fixture = crear({
+        ...COMPRA,
+        ubicaciones: [
+          {
+            ...COMPRA.ubicaciones[0],
+            transferida: true,
+            titularString: 'Transferida a ana@correo.com',
+          },
+        ],
+      });
+      const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Transferida a ana@correo.com');
+      expect(texto).not.toContain('Descargar entradas');
+      expect(fixture.nativeElement.querySelector('[data-test="transferir"]')).toBeNull();
+    });
   });
 });

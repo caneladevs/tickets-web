@@ -25,14 +25,14 @@
         </li>
       }
     </ul>
-  } @else if (!compras().length && !error()) {
+  } @else if (!compras().length && !recibidas().length && !error()) {
     <div class="compras__vacio">
       <i class="pi pi-ticket" aria-hidden="true"></i>
       <h2>Todavía no tenés compras</h2>
       <p>Cuando compres entradas vas a verlas acá, con sus estados y sus tickets.</p>
       <a routerLink="/home" class="compras__link">Ver eventos</a>
     </div>
-  } @else {
+  } @else if (compras().length) {
     <ul class="compras__lista">
       @for (c of compras(); track c.uuid) {
         <li>
@@ -61,5 +61,56 @@
         </li>
       }
     </ul>
+  }
+
+  @if (recibidas().length) {
+    <section class="recibidas" data-test="recibidas">
+      <h2>Entradas recibidas</h2>
+      <p class="recibidas__intro">
+        Entradas que otras personas te transfirieron. Ya están a tu nombre.
+      </p>
+      <ul class="compras__lista">
+        @for (e of recibidas(); track e.uuid) {
+          <li class="compra compra--recibida" [attr.data-uuid]="e.uuid">
+            <div class="compra__texto">
+              <strong class="compra__evento">{{ e.evento.nombre }}</strong>
+              <span class="compra__detalle">
+                {{ e.funcion.fechaString }} hs
+                @if (e.lugar) {
+                  · {{ e.lugar }}
+                }
+              </span>
+              <span class="compra__detalle">
+                {{ etiquetaRecibida(e) }}
+                @if (e.nro_entrada) {
+                  · Entrada N° {{ e.nro_entrada }}
+                }
+              </span>
+              <span class="compra__detalle" data-test="origen">
+                De {{ e.origen.nombre || e.origen.email }}
+                @if (e.fechaAceptacionString) {
+                  · aceptada el {{ e.fechaAceptacionString }}
+                }
+              </span>
+            </div>
+            <div class="compra__lado">
+              @if (e.acreditada) {
+                <p-tag value="Acreditada" severity="success" />
+              } @else {
+                <p-tag value="A tu nombre" severity="info" />
+              }
+              <p-button
+                label="Descargar"
+                icon="pi pi-download"
+                size="small"
+                [outlined]="true"
+                (onClick)="descargarRecibida(e)"
+                data-test="descargar-recibida"
+              />
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
   }
 </section>

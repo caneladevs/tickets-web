@@ -136,3 +136,12 @@ export const LISTA_ESPERA_ESTADOS = {
   VENCIDO: 1733,
   BAJA: 1734,
 } as const;
+
+/** Estados de una transferencia de entrada entre cuentas (TIC-76; configuracion tipo 89). */
+export const TRANSFERENCIA_ESTADOS = {
+  PENDIENTE: 1740,
+  ACEPTADA: 1741,
+  RECHAZADA: 1742,
+  CANCELADA: 1743,
+  VENCIDA: 1744,
+} as const;

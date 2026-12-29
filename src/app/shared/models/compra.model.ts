@@ -74,6 +74,21 @@ export interface VentaWebUbicacion {
   ubicacionString: string;
   /** Datos del asistente si la función los pide. */
   dato: Record<string, unknown> | null;
+  /** TIC-76: la entrada se puede transferir ahora (titular, reglas del evento y sin pendiente). */
+  transferible?: boolean;
+  /** Por qué no se puede transferir (EVENTO_NO_PERMITE, FUNCION_PASADA, ...); null si se puede. */
+  motivo_no_transferible?: string | null;
+  /** Ya fue transferida a otra cuenta: la entrada no es más del comprador. */
+  transferida?: boolean;
+  titular?: { id_usuario: number; email: string; nombre: string } | null;
+  /** "Transferida a x@y" o vacío. */
+  titularString?: string;
+  transferencia_pendiente?: {
+    uuid: string;
+    email: string;
+    fecha_vence: string;
+    fechaVenceString: string;
+  } | null;
 }
 
 /** Intento de pago de la compra (`tic_venta_pago`), para "mis compras". */

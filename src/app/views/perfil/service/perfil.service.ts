@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiResponse, OpcionSelect } from '../../../shared/models/api-response.model';
+import { EntradaRecibida } from '../../../shared/models/transferencia.model';
 import { ServerService } from '../../../shared/services/server.service';
 import {
   ActualizarPerfilDto,
@@ -41,6 +42,13 @@ export class PerfilService {
 
   misCompras(): Observable<ApiResponse<VentaWeb[]>> {
     return this.server.get<VentaWeb[]>('tic-venta/web/mis-compras');
+  }
+
+  /** Entradas que otras personas le transfirieron al comprador (TIC-76). */
+  entradasRecibidas(): Observable<ApiResponse<EntradaRecibida[]>> {
+    return this.server.get<EntradaRecibida[]>('tic-venta/web/entradas-recibidas', undefined, {
+      silencioso: true,
+    });
   }
 
   compra(uuid: string): Observable<ApiResponse<VentaWeb>> {

@@ -55,6 +55,15 @@ export const routes: Routes = [
         loadChildren: () => import('./views/compra/compra.routes').then((m) => m.COMPRA_ROUTES),
       },
       {
+        // Link del correo de transferencia (TIC-76): pública; aceptar exige sesión y vuelve acá.
+        path: 'transferencia/:token',
+        title: 'Te transfirieron una entrada',
+        loadComponent: () =>
+          import('./views/transferencia/transferencia-token.component').then(
+            (m) => m.TransferenciaTokenComponent,
+          ),
+      },
+      {
         path: 'error',
         title: 'Error',
         loadComponent: () => import('./views/error/error.component').then((m) => m.ErrorComponent),

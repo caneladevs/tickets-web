@@ -54,6 +54,7 @@ describe('ComprasComponent', () => {
   it('lista las compras con su estado coloreado', () => {
     const fixture = TestBed.createComponent(ComprasComponent);
     fixture.detectChanges();
+    http.expectOne('/api/tic-venta/web/entradas-recibidas').flush({ records: [], message: 'ok' });
     http.expectOne('/api/tic-venta/web/mis-compras').flush({
       records: [
         venta({ uuid: 'v-1' }),
@@ -79,10 +80,56 @@ describe('ComprasComponent', () => {
   it('muestra el estado vacío sin compras', () => {
     const fixture = TestBed.createComponent(ComprasComponent);
     fixture.detectChanges();
+    http.expectOne('/api/tic-venta/web/entradas-recibidas').flush({ records: [], message: 'ok' });
     http.expectOne('/api/tic-venta/web/mis-compras').flush({ records: [], message: 'ok' });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.compras__vacio')?.textContent).toContain(
       'Todavía no tenés compras',
+    );
+  });
+
+  it('muestra las entradas recibidas por transferencia con su descarga (TIC-76)', () => {
+    const fixture = TestBed.createComponent(ComprasComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/tic-venta/web/mis-compras').flush({ records: [], message: 'ok' });
+    http.expectOne('/api/tic-venta/web/entradas-recibidas').flush({
+      records: [
+        {
+          uuid: 'e-1',
+          uuid_venta: 'v-9',
+          nro_entrada: null,
+          codigo_qr: 'NUEVO',
+          acreditada: false,
+          seccion: 'Campo',
+          ubicacionString: '',
+          evento: { nombre: 'Noche de Jazz', enlace: 'jazz' },
+          funcion: {
+            uuid: 'f-1',
+            fecha_desde: '2027-02-06T15:00:00.000Z',
+            fechaString: '06/02/2027 12:00',
+          },
+          lugar: 'Teatro',
+          origen: { email: 'ana@correo.com', nombre: 'Ana Pérez' },
+          fecha_aceptacion: '2026-12-29T14:06:32.000Z',
+          fechaAceptacionString: '29/12/2026 11:06',
+          transferible: false,
+          motivo_no_transferible: null,
+        },
+      ],
+      message: 'ok',
+    });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.compras__vacio')).toBeNull();
+    const recibidas = el.querySelector('[data-test="recibidas"]')!;
+    expect(recibidas.textContent).toContain('Noche de Jazz');
+    expect(recibidas.querySelector('[data-test="origen"]')!.textContent).toContain('De Ana Pérez');
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
+    recibidas.querySelector<HTMLButtonElement>('[data-test="descargar-recibida"] button')!.click();
+    expect(abrir).toHaveBeenCalledWith(
+      '/api/tic-transferencia/web/entrada/e-1/pdf',
+      '_blank',
+      'noopener',
     );
   });
 
