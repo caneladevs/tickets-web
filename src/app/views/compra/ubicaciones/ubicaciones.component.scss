@@ -136,6 +136,7 @@
 
 .eleccion {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 
   @media (min-width: 900px) {
@@ -145,6 +146,7 @@
 
   &__principal {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     padding: 1rem;
     border-radius: 0.75rem;
@@ -198,8 +200,70 @@
   width: fit-content;
 }
 
+.modos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.modo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.75rem;
+  background: var(--p-content-background);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  i {
+    color: var(--p-text-muted-color);
+  }
+
+  span {
+    display: grid;
+  }
+
+  strong {
+    font-size: 0.9375rem;
+  }
+
+  small {
+    color: var(--p-text-muted-color);
+    font-size: 0.8125rem;
+  }
+
+  &:hover,
+  &:focus-visible,
+  &--activo {
+    border-color: var(--p-primary-color);
+    outline: none;
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--p-primary-color);
+  }
+
+  &--activo {
+    background: var(--p-primary-50, var(--p-highlight-background));
+
+    i {
+      color: var(--p-primary-color);
+    }
+  }
+}
+
 .cantidad {
   margin-bottom: 0;
+
+  &__nota {
+    margin: 0.5rem 0 0;
+    color: var(--p-text-muted-color);
+    font-size: 0.875rem;
+  }
 
   small {
     color: var(--p-text-muted-color);

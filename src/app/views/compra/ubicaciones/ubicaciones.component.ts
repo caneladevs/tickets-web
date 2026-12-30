@@ -27,6 +27,7 @@ import {
   CODIGO_CANTIDAD_MAXIMA,
   CODIGO_CANTIDAD_MINIMA,
   CODIGO_SECCION_OCULTA,
+  CODIGO_SIN_BUTACAS_JUNTAS,
   CODIGO_SIN_DISPONIBILIDAD,
   CODIGO_UBICACION_OCUPADA,
   CODIGO_VENTA_CERRADA,
@@ -55,8 +56,8 @@ const ZOOMS = [20, 24, 28, 34, 40];
 const MAX_LISTA_ESPERA = 10;
 
 /**
- * Elegí tus entradas: paso 1 la sección (precio y disponibilidad), paso 2 las butacas en el mapa
- * o la cantidad en secciones sin ubicación, y "Reservar" crea la venta (`POST tic-venta/web`) y
+ * Elegí tus entradas: paso 1 la sección (precio y disponibilidad), paso 2 la
+ * cantidad (en las numeradas el sistema elige los mejores lugares) o las butacas en el mapa, y "Reservar" crea la venta (`POST tic-venta/web`) y
  * sigue al checkout. En una sección general agotada ofrece anotarse en la lista de espera
  * (TIC-74). Reemplaza `compra/:id_evento/ubicacion/:id_funcion/:id_seccion` y `ubicacion-mapa` de
  * la web vieja.
@@ -101,6 +102,10 @@ export class UbicacionesComponent {
   protected readonly cargandoMapa = signal(false);
   protected readonly seleccionadas = signal<string[]>([]);
   protected readonly cantidad = signal(1);
+  /** Sección numerada: el sistema elige los mejores lugares juntos, o el comprador en el mapa. */
+  protected readonly modo = signal<'auto' | 'mapa'>('auto');
+  /** No quedan todas juntas: ofrece aceptar separadas o elegir en el mapa. */
+  protected readonly dialogoSeparadas = signal(false);
   protected readonly nivelZoom = signal(1);
   protected readonly reservando = signal(false);
 
@@ -154,10 +159,13 @@ export class UbicacionesComponent {
     const s = this.seccion();
     return !!s && this.entradas() > 0 && this.entradas() < (s.cantidad_min ?? 1);
   });
+  /** El comprador elige butacas en el mapa; si no, solo indica la cantidad. */
+  protected readonly eligeEnMapa = computed(
+    () => !!this.seccion()?.tiene_ubicacion && this.modo() === 'mapa',
+  );
   protected readonly entradas = computed(() => {
-    const s = this.seccion();
-    if (!s) return 0;
-    return s.tiene_ubicacion ? this.seleccionadas().length : this.cantidad();
+    if (!this.seccion()) return 0;
+    return this.eligeEnMapa() ? this.seleccionadas().length : this.cantidad();
   });
   protected readonly total = computed(() => {
     const s = this.seccion();
@@ -255,7 +263,26 @@ export class UbicacionesComponent {
     this.seleccionadas.set([]);
     // arranca en el mínimo por compra, sin pasar lo disponible ni el máximo
     this.cantidad.set(Math.min(Math.max(1, s.cantidad_min ?? 1), this.maxCantidad()));
-    if (s.tiene_ubicacion) this.cargarMapa(s);
+    this.modo.set('auto');
+    this.mapa.set(null);
+  }
+
+  protected elegirModo(modo: 'auto' | 'mapa') {
+    const s = this.seccion();
+    if (!s || this.modo() === modo) return;
+    this.modo.set(modo);
+    this.seleccionadas.set([]);
+    if (modo === 'mapa') this.cargarMapa(s);
+  }
+
+  protected pasarAlMapa() {
+    this.dialogoSeparadas.set(false);
+    this.elegirModo('mapa');
+  }
+
+  protected async aceptarSeparadas() {
+    this.dialogoSeparadas.set(false);
+    await this.reservar(true);
   }
 
   /** Texto de estado de una sección que no se puede elegir: próximamente, cerrada o agotada. */
@@ -359,19 +386,20 @@ export class UbicacionesComponent {
   }
 
   /** Arma el pedido con lo elegido; null si no hay nada que reservar. */
-  protected armarReserva(): ReservaDto | null {
+  protected armarReserva(permitirSeparadas = false): ReservaDto | null {
     const s = this.seccion();
     if (!s || this.entradas() === 0) return null;
     const dto: ReservaDto = { uuid_funcion: this.uuidFuncion(), uuid_seccion: s.uuid };
-    if (s.tiene_ubicacion) dto.uuids_ubicacion = [...this.seleccionadas()];
+    if (this.eligeEnMapa()) dto.uuids_ubicacion = [...this.seleccionadas()];
     else dto.cantidad = this.cantidad();
+    if (permitirSeparadas) dto.permitir_separadas = true;
     const cupon = verCuponPendiente();
     if (cupon) dto.codigo_cupon = cupon;
     return dto;
   }
 
-  protected async reservar() {
-    const dto = this.armarReserva();
+  protected async reservar(permitirSeparadas = false) {
+    const dto = this.armarReserva(permitirSeparadas);
     if (!dto || this.reservando()) return;
     this.reservando.set(true);
     try {
@@ -394,6 +422,9 @@ export class UbicacionesComponent {
       case CODIGO_VENTA_EN_CURSO:
         await this.abrirEnCurso(res.datos?.uuid as string | undefined);
         return;
+      case CODIGO_SIN_BUTACAS_JUNTAS:
+        this.dialogoSeparadas.set(true);
+        return;
       case CODIGO_UBICACION_OCUPADA:
       case CODIGO_SIN_DISPONIBILIDAD: {
         this.avisar(
@@ -402,7 +433,7 @@ export class UbicacionesComponent {
         );
         this.seleccionadas.set([]);
         const s = this.seccion();
-        if (s?.tiene_ubicacion) this.cargarMapa(s, true);
+        if (s && this.eligeEnMapa()) this.cargarMapa(s, true);
         this.cargarSecciones(this.uuidFuncion());
         return;
       }

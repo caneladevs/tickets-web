@@ -121,6 +121,17 @@ describe('UbicacionesComponent', () => {
 
   const botonSeccion = (uuid: string) =>
     el.querySelector<HTMLButtonElement>(`button[data-seccion="${uuid}"]`)!;
+  const abrir = async (uuid: string) => {
+    botonSeccion(uuid).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  const abrirMapa = async () => {
+    await abrir('s-1');
+    el.querySelector<HTMLButtonElement>('[data-test="modo-mapa"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
   const butaca = (c: number) =>
     el.querySelector<HTMLButtonElement>(`button[data-fila="1"][data-columna="${c}"]`)!;
   const texto = (sel: string) => el.querySelector(sel)?.textContent?.trim() ?? '';
@@ -142,9 +153,7 @@ describe('UbicacionesComponent', () => {
 
   it('en una sección numerada carga el mapa y limita la selección a cantidad_max', async () => {
     await crear();
-    botonSeccion('s-1').click();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    await abrirMapa();
     expect(compra.mapaSeccion).toHaveBeenCalledWith('f-1', 's-1', { actualizado: false });
     expect(el.querySelectorAll('app-mapa-butacas button[data-fila]').length).toBe(4);
     butaca(1).click();
@@ -178,11 +187,60 @@ describe('UbicacionesComponent', () => {
     expect(texto('[data-test="aviso-promo"]')).toContain('Agregá 1 más');
   });
 
-  it('reserva las butacas elegidas y navega al checkout', async () => {
+  it('en una numerada arranca en "Mejores lugares" y reserva por cantidad, sin pedir el mapa', async () => {
     await crear();
-    botonSeccion('s-1').click();
+    await abrir('s-1');
+    expect(compra.mapaSeccion).not.toHaveBeenCalled();
+    expect(el.querySelector('app-mapa-butacas')).toBeNull();
+    fixture.componentInstance['cantidad'].set(2);
+    fixture.detectChanges();
+    expect(texto('[data-test="total"]')).toContain('2.200');
+    compra.reservar.mockReturnValue(of(ok({ uuid: 'v-1' })));
+    await fixture.componentInstance['reservar']();
+    expect(compra.reservar).toHaveBeenCalledWith({
+      uuid_funcion: 'f-1',
+      uuid_seccion: 's-1',
+      cantidad: 2,
+    });
+    expect(router.navigate).toHaveBeenCalledWith(['/compra', 'v-1', 'checkout']);
+  });
+
+  it('si no quedan juntas pregunta, y al aceptar reserva separadas', async () => {
+    await crear();
+    await abrir('s-1');
+    fixture.componentInstance['cantidad'].set(2);
+    compra.reservar.mockReturnValue(
+      of({ status: 'error', code: 'SIN_BUTACAS_JUNTAS', message: 'x' } as ApiResponse<unknown>),
+    );
+    await fixture.componentInstance['reservar']();
+    expect(fixture.componentInstance['dialogoSeparadas']()).toBe(true);
+    expect(router.navigate).not.toHaveBeenCalled();
+    compra.reservar.mockReturnValue(of(ok({ uuid: 'v-3' })));
+    await fixture.componentInstance['aceptarSeparadas']();
+    expect(compra.reservar).toHaveBeenLastCalledWith({
+      uuid_funcion: 'f-1',
+      uuid_seccion: 's-1',
+      cantidad: 2,
+      permitir_separadas: true,
+    });
+    expect(router.navigate).toHaveBeenCalledWith(['/compra', 'v-3', 'checkout']);
+  });
+
+  it('desde ese aviso puede pasar al mapa', async () => {
+    await crear();
+    await abrir('s-1');
+    fixture.componentInstance['dialogoSeparadas'].set(true);
+    fixture.componentInstance['pasarAlMapa']();
     await fixture.whenStable();
     fixture.detectChanges();
+    expect(fixture.componentInstance['dialogoSeparadas']()).toBe(false);
+    expect(el.querySelector('app-mapa-butacas')).not.toBeNull();
+    expect(fixture.componentInstance['entradas']()).toBe(0);
+  });
+
+  it('reserva las butacas elegidas y navega al checkout', async () => {
+    await crear();
+    await abrirMapa();
     butaca(1).click();
     butaca(3).click();
     fixture.detectChanges();
@@ -387,9 +445,7 @@ describe('UbicacionesComponent', () => {
 
   it('con UBICACION_OCUPADA avisa, limpia la selección y recarga el mapa', async () => {
     await crear();
-    botonSeccion('s-1').click();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    await abrirMapa();
     butaca(1).click();
     fixture.detectChanges();
     compra.reservar.mockReturnValue(

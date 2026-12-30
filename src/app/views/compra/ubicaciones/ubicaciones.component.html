@@ -112,6 +112,33 @@
         </h2>
 
         @if (s.tiene_ubicacion) {
+          <div class="modos" role="group" aria-label="Cómo elegir las butacas">
+            <button
+              type="button"
+              class="modo"
+              data-test="modo-auto"
+              [class.modo--activo]="modo() === 'auto'"
+              [attr.aria-pressed]="modo() === 'auto'"
+              (click)="elegirModo('auto')"
+            >
+              <i class="pi pi-star" aria-hidden="true"></i>
+              <span><strong>Mejores lugares</strong><small>Los elegimos por vos</small></span>
+            </button>
+            <button
+              type="button"
+              class="modo"
+              data-test="modo-mapa"
+              [class.modo--activo]="modo() === 'mapa'"
+              [attr.aria-pressed]="modo() === 'mapa'"
+              (click)="elegirModo('mapa')"
+            >
+              <i class="pi pi-th-large" aria-hidden="true"></i>
+              <span><strong>Elegir en el mapa</strong><small>Butaca por butaca</small></span>
+            </button>
+          </div>
+        }
+
+        @if (eligeEnMapa()) {
           @if (cargandoMapa()) {
             <p-skeleton height="14rem" aria-label="Cargando mapa" />
           } @else if (mapa(); as m) {
@@ -175,6 +202,12 @@
             <small data-test="limites"
               >{{ textoLimites() }} · {{ s.disponibles }} disponibles</small
             >
+            @if (s.tiene_ubicacion) {
+              <p class="cantidad__nota">
+                Buscamos butacas juntas, lo más cerca posible del escenario y del centro. Vas a ver
+                cuáles te tocaron antes de pagar.
+              </p>
+            }
           </div>
         }
       </div>
@@ -262,6 +295,36 @@
       (onClick)="cancelarYReintentar()"
     />
     <p-button label="Continuar con la compra en curso" (onClick)="continuarEnCurso()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  header="No quedan butacas juntas"
+  [visible]="dialogoSeparadas()"
+  (visibleChange)="dialogoSeparadas.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: 'min(92vw, 28rem)' }"
+>
+  <p>
+    En {{ seccion()?.nombre }} no quedan {{ cantidad() }} butacas juntas. Podemos darte las mejores
+    aunque queden separadas, o podés elegirlas en el mapa.
+  </p>
+  <ng-template #footer>
+    <p-button
+      label="Elegir en el mapa"
+      severity="secondary"
+      [outlined]="true"
+      data-test="ir-al-mapa"
+      (onClick)="pasarAlMapa()"
+    />
+    <p-button
+      label="Reservar separadas"
+      data-test="aceptar-separadas"
+      (onClick)="aceptarSeparadas()"
+    />
   </ng-template>
 </p-dialog>
 

@@ -8,10 +8,12 @@ import { SeccionConfigItem, UbicacionMapa } from '../components/mapa-butacas/map
 export interface ReservaDto {
   uuid_funcion: string;
   uuid_seccion: string;
-  /** Secciones sin butacas numeradas. */
+  /** Cantidad de entradas; en secciones numeradas, sin `uuids_ubicacion`, la API elige las butacas. */
   cantidad?: number;
   /** Secciones numeradas: uuids de `tic_ubicacion`. */
   uuids_ubicacion?: string[];
+  /** Con la elección automática: acepta butacas separadas si no quedan juntas. */
+  permitir_separadas?: boolean;
   /** Cupón que desbloquea una sección oculta; el checkout lo aplica como promoción. */
   codigo_cupon?: string | null;
   /** Token del aviso de lista de espera: permite reservar el cupo apartado aunque figure agotada. */
@@ -192,6 +194,8 @@ export interface MapaSeccionPublico {
 export const CODIGO_VENTA_EN_CURSO = 'VENTA_EN_CURSO';
 export const CODIGO_UBICACION_OCUPADA = 'UBICACION_OCUPADA';
 export const CODIGO_SIN_DISPONIBILIDAD = 'SIN_DISPONIBILIDAD';
+/** Elección automática: hay lugar pero no todas juntas. */
+export const CODIGO_SIN_BUTACAS_JUNTAS = 'SIN_BUTACAS_JUNTAS';
 /** Límites y ventana de venta al reservar (400): el mensaje del backend trae los números. */
 export const CODIGO_CANTIDAD_MINIMA = 'CANTIDAD_MINIMA';
 export const CODIGO_CANTIDAD_MAXIMA = 'CANTIDAD_MAXIMA';
