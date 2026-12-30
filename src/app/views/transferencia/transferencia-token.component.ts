@@ -85,6 +85,10 @@ export class TransferenciaTokenComponent {
         return;
       }
       this.landing.set(res.records);
+      // También para quien ingresa desde el encabezado y no desde los botones de la tarjeta.
+      if (res.records.vigente && !this.auth.logueado()) {
+        this.auth.returnUrl.set(`/transferencia/${token}`);
+      }
     } catch (err: unknown) {
       this.error.set(this.auth.mensajeError(err, 'El link no existe o ya no está disponible.'));
     }

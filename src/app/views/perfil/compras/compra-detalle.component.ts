@@ -216,8 +216,8 @@ export class CompraDetalleComponent {
   }
 
   protected etiquetaEntrada(e: VentaWeb['ubicaciones'][number]): string {
-    if (e.seccion?.tiene_ubicacion && e.ubicacionString)
-      return `${e.seccionString} · ${e.ubicacionString}`;
+    // Butaca o número de bono; las secciones sin numerar no traen ninguno.
+    if (e.ubicacionString) return `${e.seccionString} · ${e.ubicacionString}`;
     return e.seccionString || 'Entrada';
   }
 

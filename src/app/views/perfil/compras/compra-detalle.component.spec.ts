@@ -37,7 +37,7 @@ const COMPRA = {
       uuid: 'u-2',
       nro_entrada: 2,
       seccionString: 'Campo',
-      ubicacionString: '',
+      ubicacionString: 'Bono N° 21',
       monto_total: 16500,
       seccion: { nombre: 'Campo', tiene_ubicacion: false },
     },
@@ -99,7 +99,7 @@ describe('CompraDetalleComponent', () => {
     const fixture = crear();
     const texto = fixture.nativeElement.textContent as string;
     expect(texto).toContain('Platea · A-12');
-    expect(texto).toContain('Campo');
+    expect(texto).toContain('Campo · Bono N° 21');
     expect(texto).toContain('Mercado Pago');
     expect(texto).toContain('ABC123');
     expect(texto).toContain('Descargar entradas');

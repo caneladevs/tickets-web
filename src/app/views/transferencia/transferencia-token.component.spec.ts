@@ -73,6 +73,16 @@ describe('TransferenciaTokenComponent', () => {
     return fixture.nativeElement as HTMLElement;
   };
 
+  it('sin sesión deja el link como destino para quien ingresa desde el encabezado', async () => {
+    await crear(ok(landing()));
+    expect(auth.returnUrl()).toBe('/transferencia/abc');
+  });
+
+  it('un link que ya no sirve no cambia el destino del ingreso', async () => {
+    await crear(ok(landing({ vigente: false })));
+    expect(auth.returnUrl()).toBeNull();
+  });
+
   it('sin sesión muestra los datos y manda al login guardando la vuelta al token', async () => {
     const el = await crear(ok(landing()));
     expect(transferencia.porToken).toHaveBeenCalledWith('abc');

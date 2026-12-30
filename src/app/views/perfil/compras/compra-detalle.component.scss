@@ -144,7 +144,7 @@
 .resumen {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.35rem 1rem;
+  row-gap: 0.35rem;
   margin: 0;
   padding: 0.75rem 1rem;
   border: 1px solid var(--tk-line, #e2e8f0);
@@ -157,6 +157,7 @@
 
   dd {
     margin: 0;
+    padding-left: 1rem;
     text-align: right;
     white-space: nowrap;
   }
