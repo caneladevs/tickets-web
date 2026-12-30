@@ -11,7 +11,7 @@ import { SeoService } from '../../../shared/services/seo.service';
 import { TransferenciaService } from '../../../shared/services/transferencia.service';
 import { VentaWeb } from '../model/perfil.model';
 import { PerfilService } from '../service/perfil.service';
-import { severidadEstado } from './estado-venta';
+import { etiquetaEstado, severidadEstado } from './estado-venta';
 
 /**
  * Mis compras: las finalizadas y pendientes del comprador, de la más reciente a la más vieja, y
@@ -35,6 +35,7 @@ export class ComprasComponent {
   protected readonly compras = signal<VentaWeb[]>([]);
   protected readonly recibidas = signal<EntradaRecibida[]>([]);
   protected readonly severidad = severidadEstado;
+  protected readonly etiquetaEstado = etiquetaEstado;
 
   constructor() {
     this.seo.pagina('Mis compras', 'Tus entradas compradas y las compras pendientes.');

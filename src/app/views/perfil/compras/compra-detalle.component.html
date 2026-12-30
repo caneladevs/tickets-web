@@ -21,7 +21,10 @@
         </p>
         <p class="detalle__muted">Compra del {{ c.createdAtString }}</p>
       </div>
-      <p-tag [value]="c.estadoString" [severity]="severidad(c.id_estado)" />
+      <p-tag
+        [value]="etiquetaEstado(c.id_estado, c.estadoString)"
+        [severity]="severidad(c.id_estado)"
+      />
     </header>
 
     @if (!finalizada()) {

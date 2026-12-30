@@ -24,7 +24,7 @@ import { SeoService } from '../../../shared/services/seo.service';
 import { TransferenciaService } from '../../../shared/services/transferencia.service';
 import { VentaWeb } from '../model/perfil.model';
 import { PerfilService } from '../service/perfil.service';
-import { esFinalizada, severidadEstado } from './estado-venta';
+import { esFinalizada, etiquetaEstado, severidadEstado } from './estado-venta';
 
 /**
  * Detalle de una compra del comprador: datos, entradas, pagos, descarga del PDF (solo
@@ -71,6 +71,7 @@ export class CompraDetalleComponent {
   });
   protected readonly urlPdf = computed(() => this.perfilService.urlPdf(this.uuid()));
   protected readonly severidad = severidadEstado;
+  protected readonly etiquetaEstado = etiquetaEstado;
   /** Hay al menos una entrada que todavía es del comprador (se puede descargar el PDF). */
   protected readonly tieneEntradasPropias = computed(
     () => !!this.compra()?.ubicaciones.some((e) => !e.transferida),

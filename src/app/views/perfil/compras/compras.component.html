@@ -54,7 +54,10 @@
               <span class="compra__total">{{
                 c.monto_final | currency: 'ARS' : 'symbol-narrow' : '1.2-2'
               }}</span>
-              <p-tag [value]="c.estadoString" [severity]="severidad(c.id_estado)" />
+              <p-tag
+                [value]="etiquetaEstado(c.id_estado, c.estadoString)"
+                [severity]="severidad(c.id_estado)"
+              />
             </div>
             <i class="pi pi-chevron-right compra__flecha" aria-hidden="true"></i>
           </a>

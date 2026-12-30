@@ -72,7 +72,7 @@ export interface VentaWebUbicacion {
   } | null;
   /** "Platea" */
   seccionString: string;
-  /** "F: A B: 12" o el número de butaca; vacío en secciones sin ubicación. */
+  /** "Fila A, Butaca 12" o el número de butaca; vacío en secciones sin ubicación. */
   ubicacionString: string;
   /** Datos del asistente si la función los pide. */
   dato: Record<string, unknown> | null;

@@ -73,7 +73,7 @@ describe('ComprasComponent', () => {
     expect(items[0].textContent).toContain('2 entradas');
     expect(items[0].getAttribute('href')).toBe('/mi-perfil/compras/v-1');
     const etiquetas = fixture.nativeElement.querySelectorAll('p-tag');
-    expect(etiquetas[0].textContent).toContain('Finalizada');
+    expect(etiquetas[0].textContent).toContain('Confirmada');
     expect(etiquetas[1].textContent).toContain('Pendiente de pago');
   });
 

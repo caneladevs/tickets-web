@@ -32,7 +32,7 @@ export const COMPRA_ROUTES: Routes = [
   },
   {
     path: ':uuid/finalizada',
-    title: 'Compra finalizada',
+    title: 'Compra confirmada',
     loadComponent: ESTADO,
     data: { resultado: 'finalizada' },
   },

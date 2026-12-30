@@ -22,6 +22,11 @@ export function severidadEstado(idEstado: number): SeveridadEstado {
   }
 }
 
+/** Texto del estado para el comprador: "Finalizada" se lee como que el evento ya pasó. */
+export function etiquetaEstado(idEstado: number, estado: string): string {
+  return esFinalizada(idEstado) ? 'Confirmada' : estado;
+}
+
 export function esFinalizada(idEstado: number): boolean {
   return idEstado === VENTA_ESTADOS.FINALIZADA;
 }
